@@ -1,0 +1,3 @@
+da29c4d5ffb51a52b959a9df36e7ee925b7b560a3852334c3f2aae95042226e2  Micelio-4.0-Sorgenti.zip
+63f963884cd77bb2f8a68b0f14c8a758adf6f1c4e5c4f3991b5dde3a4d1fd1e2  Micelio-4.0-Windows-VST3.zip
+cccca39d8bacb8e1da42819c9611664f04c9b5bad75147cf44ae589f4cb57442  Micelio-4.0-Windows.zip

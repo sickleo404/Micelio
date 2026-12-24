@@ -1,0 +1,12 @@
+/build/
+/download/
+/shared/
+/dist/Micelio.exe
+/dist/Micelio.vst3/
+/Micelio-*.zip
+*.wav
+*.raw
+*.mid
+*.log
+.env
+__pycache__/

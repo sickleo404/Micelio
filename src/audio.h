@@ -1,0 +1,219 @@
+#pragma once
+#include "ui.h"
+#include <process.h>
+#include <audioclient.h>
+#include <mmdeviceapi.h>
+#include <mmsystem.h>
+#include <avrt.h>
+namespace mc {
+struct Recorder {
+ static constexpr uint32_t capacity=1u<<22;
+ std::vector<unsigned char> queue;
+ std::atomic<uint32_t> put{0},take{0};
+ std::atomic<bool> failed{false},closing{false},active{false};
+ SRWLOCK gate=SRWLOCK_INIT;
+ HANDLE worker=nullptr;
+ FILE* out=nullptr;
+ uint32_t size=0,rate=48000;
+ Recorder():queue(capacity){}
+ ~Recorder(){stop();}
+ void header(){
+  unsigned char header[44]={'R','I','F','F',0,0,0,0,'W','A','V','E','f','m','t',' ',16,0,0,0,1,0,2,0,0,0,0,0,0,0,0,0,6,0,24,0,'d','a','t','a',0,0,0,0};
+  uint32_t end=size+36,bytes=rate*6;
+  memcpy(header+4,&end,4);memcpy(header+24,&rate,4);memcpy(header+28,&bytes,4);memcpy(header+40,&size,4);
+  if(_fseeki64(out,0,SEEK_SET)!=0||fwrite(header,1,44,out)!=44)failed=true;
+ }
+ static unsigned __stdcall drain(void* arg){
+  auto& r=*static_cast<Recorder*>(arg);
+  while(true){
+   bool done=r.closing.load();
+   uint32_t pos=r.take.load(),n=r.put.load()-pos;
+   if(!n){if(done)break;Sleep(8);continue;}
+   if(r.size>0xffff0000u-n){r.failed=true;break;}
+   uint32_t at=pos%capacity,first=std::min(n,capacity-at);
+   if(fwrite(r.queue.data()+at,1,first,r.out)!=first||(first<n&&fwrite(r.queue.data(),1,n-first,r.out)!=n-first)){r.failed=true;break;}
+   r.size+=n;r.take=pos+n;
+  }return 0;
+ }
+ bool start(FILE* f,uint32_t sr){
+  if(!f)return false;
+  size=0;rate=sr;out=f;put=0;take=0;failed=false;closing=false;header();
+  if(!failed)worker=(HANDLE)_beginthreadex(nullptr,0,drain,this,0,nullptr);
+  if(!worker){fclose(out);out=nullptr;return false;}
+  active=true;return true;
+ }
+ void stop(){
+  if(!worker)return;
+  AcquireSRWLockExclusive(&gate);active=false;closing=true;ReleaseSRWLockExclusive(&gate);
+  WaitForSingleObject(worker,INFINITE);CloseHandle(worker);worker=nullptr;
+  header();if(fclose(out))failed=true;out=nullptr;
+ }
+ void write(const unsigned char* b,uint32_t n){
+  if(!active||failed||!TryAcquireSRWLockShared(&gate))return;
+  if(active){
+   uint32_t pos=put,used=pos-take,at=pos%capacity;
+   if(n>capacity-used)failed=true;
+   else{
+    uint32_t first=std::min(n,capacity-at);
+    memcpy(queue.data()+at,b,first);if(first<n)memcpy(queue.data(),b+first,n-first);
+    put=pos+n;
+   }
+  }
+  ReleaseSRWLockShared(&gate);
+ }
+};
+struct OutputFormat {
+ unsigned rate=48000,channels=2,bytes=2;bool floating=false;
+ bool configure(const WAVEFORMATEX& f){
+  unsigned type=f.wFormatTag;
+  if(type==WAVE_FORMAT_EXTENSIBLE){
+   if(f.cbSize<sizeof(WAVEFORMATEXTENSIBLE)-sizeof(f))return false;
+   auto& g=reinterpret_cast<const WAVEFORMATEXTENSIBLE&>(f).SubFormat;
+   const GUID pcm={1,0,0x10,{0x80,0,0,0xaa,0,0x38,0x9b,0x71}};
+   GUID ieee=pcm;ieee.Data1=3;
+   if(g==pcm)type=1;else if(g==ieee)type=3;else return false;
+  }
+  floating=type==3;channels=f.nChannels;bytes=f.wBitsPerSample/8;rate=f.nSamplesPerSec;
+  return channels>=2&&channels<=32&&f.nBlockAlign==channels*bytes&&rate>=22050&&rate<=192000&&f.wBitsPerSample==bytes*8&&(floating?bytes==4:type==1&&bytes>=2&&bytes<=4);
+ }
+ void pack(BYTE* dest,float l,float r)const{
+  if(floating){memcpy(dest,&l,4);memcpy(dest+4,&r,4);}
+  else{
+   int32_t a=int32_t(double(l)*2147483647.),b=int32_t(double(r)*2147483647.);
+   memcpy(dest,(BYTE*)&a+4-bytes,bytes);memcpy(dest+bytes,(BYTE*)&b+4-bytes,bytes);
+  }
+  if(channels>2)memset(dest+2*bytes,0,(channels-2)*bytes);
+ }
+};
+template<class T> struct ComHandle {
+ T* p=nullptr;ComHandle()=default;ComHandle(const ComHandle&)=delete;
+ ~ComHandle(){if(p)p->Release();}T* operator->()const{return p;}
+};
+struct SharedEndpoint {
+ ComHandle<IMMDeviceEnumerator> devices;ComHandle<IMMDevice> device;
+ ComHandle<IAudioClient> client;ComHandle<IAudioRenderClient> sink;UINT32 frames=0;
+ bool open(OutputFormat& format,unsigned ms){
+  if(FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator),nullptr,CLSCTX_ALL,IID_PPV_ARGS(&devices.p)))||
+     FAILED(devices->GetDefaultAudioEndpoint(eRender,eMultimedia,&device.p))||
+     FAILED(device->Activate(__uuidof(IAudioClient),CLSCTX_ALL,nullptr,(void**)&client.p)))return false;
+  WAVEFORMATEX* mix=nullptr;
+  if(FAILED(client->GetMixFormat(&mix)))return false;
+  bool ok=format.configure(*mix)&&SUCCEEDED(client->Initialize(AUDCLNT_SHAREMODE_SHARED,0,ms*10000LL,0,mix,nullptr));
+  CoTaskMemFree(mix);
+  return ok&&SUCCEEDED(client->GetBufferSize(&frames))&&frames&&SUCCEEDED(client->GetService(IID_PPV_ARGS(&sink.p)));
+ }
+};
+struct AudioPriority {
+ DWORD task=0;HANDLE id=AvSetMmThreadCharacteristicsW(L"Audio",&task);
+ AudioPriority(){if(!id)SetThreadPriority(GetCurrentThread(),THREAD_PRIORITY_ABOVE_NORMAL);}
+ ~AudioPriority(){if(id)AvRevertMmThreadCharacteristics(id);}
+};
+struct Desktop:Host {
+ Recorder rec;Engine synth{model};OutputFormat format;
+ static constexpr unsigned block=512;
+ HANDLE ready=CreateEventW(nullptr,TRUE,FALSE,nullptr),cancel=CreateEventW(nullptr,TRUE,FALSE,nullptr),thread=nullptr;
+ std::atomic<bool> alive{false};std::atomic<unsigned> underruns{0};
+ bool legacy=false,usingWave=false;unsigned latency=120,actual=0;
+ bool recording()override{return rec.active;}
+ bool audioProblem()override{return !alive||rec.failed;}
+ void record(HWND h) override{
+  if(recording()){
+   rec.stop();
+   if(rec.failed){MessageBoxW(h,L"Scrittura interrotta. Controlla il WAV e lo spazio disponibile.",L"Micelio",MB_ICONWARNING);rec.failed=false;}
+   return;
+  }
+  if(!alive){MessageBoxW(h,L"Riapri l'uscita dal menu Audio.",L"Micelio",MB_ICONWARNING);return;}
+  wchar_t file[pathCapacity]=L"Micelio.wav";if(!choose(h,file,true,true))return;
+  if(!rec.start(openDisk(file,L"wb"),format.rate))MessageBoxW(h,L"Impossibile creare il file WAV.",L"Micelio",MB_ICONWARNING);
+ }
+ void fill(BYTE* dest,unsigned count){
+  float l[block],r[block];BYTE wav[block*6];
+  while(count){
+   unsigned n=min(count,block);bool capture=rec.active;
+   synth.process(l,r,n,model.index(RUN));
+   for(unsigned i=0;i<n;i++){
+    format.pack(dest,l[i],r[i]);dest+=format.channels*format.bytes;
+    if(capture){int a=int(l[i]*8388607.f),b=int(r[i]*8388607.f);memcpy(wav+6*i,&a,3);memcpy(wav+6*i+3,&b,3);}
+   }
+   if(capture)rec.write(wav,n*6);count-=n;
+  }
+ }
+ void started(bool fallback,unsigned frames){
+  usingWave=fallback;actual=(frames*1000+format.rate/2)/format.rate;alive=true;SetEvent(ready);
+ }
+ bool shared(){
+  SharedEndpoint ep;if(!ep.open(format,latency))return false;
+  synth.prepare(format.rate);
+  BYTE* p=nullptr;if(FAILED(ep.sink->GetBuffer(ep.frames,&p)))return false;
+  fill(p,ep.frames);
+  if(FAILED(ep.sink->ReleaseBuffer(ep.frames,0))||FAILED(ep.client->Start()))return false;
+  started(false,ep.frames);AudioPriority priority;
+  while(WaitForSingleObject(cancel,4)==WAIT_TIMEOUT){
+   UINT32 queued=0;if(FAILED(ep.client->GetCurrentPadding(&queued))||queued>ep.frames)break;
+   if(!queued)++underruns;unsigned free=ep.frames-queued;if(!free)continue;
+   if(FAILED(ep.sink->GetBuffer(free,&p)))break;
+   fill(p,free);if(FAILED(ep.sink->ReleaseBuffer(free,0)))break;
+  }
+  ep.client->Stop();return true;
+ }
+ bool waveOut(){
+  constexpr unsigned frames=480;unsigned blocks=latency/10;
+  std::vector<short> samples(blocks*frames*2);std::vector<WAVEHDR> hdr(blocks);
+  format=OutputFormat{};synth.prepare(format.rate);
+  WAVEFORMATEX fmt{WAVE_FORMAT_PCM,2,48000,192000,4,16,0};HWAVEOUT wave=nullptr;
+  HANDLE event=CreateEventW(nullptr,FALSE,FALSE,nullptr);if(!event)return false;
+  if(waveOutOpen(&wave,WAVE_MAPPER,&fmt,(DWORD_PTR)event,0,CALLBACK_EVENT)){CloseHandle(event);return false;}
+  bool ok=!waveOutPause(wave);
+  for(unsigned i=0;ok&&i<blocks;i++){
+   WAVEHDR& h=hdr[i];h.lpData=(LPSTR)(samples.data()+i*frames*2);h.dwBufferLength=frames*4;
+   if(waveOutPrepareHeader(wave,&h,sizeof h)){ok=false;break;}
+   fill((BYTE*)h.lpData,frames);if(waveOutWrite(wave,&h,sizeof h))ok=false;
+  }
+  if(ok&&!waveOutRestart(wave)){
+   started(true,blocks*frames);AudioPriority priority;unsigned i=0;HANDLE wait[]={cancel,event};
+   while(WaitForSingleObject(cancel,0)==WAIT_TIMEOUT){
+    auto& h=hdr[i];
+    if(h.dwFlags&WHDR_INQUEUE){
+     auto r=WaitForMultipleObjects(2,wait,FALSE,8);if(r==WAIT_OBJECT_0||r==WAIT_FAILED)break;continue;
+    }
+    if(!(hdr[(i+blocks-1)%blocks].dwFlags&WHDR_INQUEUE))++underruns;
+    fill((BYTE*)h.lpData,frames);if(waveOutWrite(wave,&h,sizeof h))break;i=(i+1)%blocks;
+   }
+  }else ok=false;
+  waveOutReset(wave);for(auto& h:hdr)if(h.dwFlags&WHDR_PREPARED)waveOutUnprepareHeader(wave,&h,sizeof h);
+  waveOutClose(wave);CloseHandle(event);return ok;
+ }
+ static unsigned __stdcall loop(void* arg){
+  auto& self=*static_cast<Desktop*>(arg);
+  HRESULT hr=CoInitializeEx(nullptr,COINIT_MULTITHREADED);
+  if(self.legacy||FAILED(hr)||!self.shared())self.waveOut();
+  self.alive=false;self.model.running=false;SetEvent(self.ready);if(SUCCEEDED(hr))CoUninitialize();return 0;
+ }
+ void closeDevice(){
+  if(!thread)return;SetEvent(cancel);WaitForSingleObject(thread,INFINITE);CloseHandle(thread);thread=nullptr;
+ }
+ bool init(){
+  closeDevice();if(!ready||!cancel)return false;ResetEvent(ready);ResetEvent(cancel);underruns=0;
+  thread=(HANDLE)_beginthreadex(nullptr,0,loop,this,0,nullptr);
+  return thread&&WaitForSingleObject(ready,INFINITE)==WAIT_OBJECT_0&&alive;
+ }
+ void audioMenu(HWND h)override{
+  HMENU menu=CreatePopupMenu();
+  wstring line=alive?wstring(usingWave?L"WaveOut":L"WASAPI")+L"   ·   "+num(format.rate)+L" Hz   ·   "+num(actual)+L" ms":L"Uscita non disponibile";
+  AppendMenuW(menu,MF_GRAYED,0,line.c_str());
+  AppendMenuW(menu,MF_GRAYED,0,(L"Buffer vuoti rilevati   "+num(underruns.load())).c_str());AppendMenuW(menu,MF_SEPARATOR,0,nullptr);
+  const unsigned options[]={50,120,240};const wchar_t* labels[]={L"Rapido   50 ms",L"Stabile   120 ms",L"Extra   240 ms"};
+  for(int i=0;i<3;i++)AppendMenuW(menu,MF_STRING|(latency==options[i]?MF_CHECKED:0),i+1,labels[i]);
+  AppendMenuW(menu,MF_SEPARATOR,0,nullptr);
+  AppendMenuW(menu,MF_STRING|(legacy?MF_CHECKED:0),4,L"Compatibilità WaveOut");
+  AppendMenuW(menu,MF_STRING,5,L"Riapri uscita predefinita");
+  RECT r{};GetClientRect(h,&r);UI::Viewport view;view.fit(r.right,r.bottom);POINT pt=view.device(792,67);ClientToScreen(h,&pt);
+  int result=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_NONOTIFY,pt.x,pt.y,0,h,nullptr);
+  DestroyMenu(menu);if(!result)return;
+  if(recording()){MessageBoxW(h,L"Termina prima la registrazione con REC.",L"Micelio",MB_ICONINFORMATION);return;}
+  closeDevice();if(result<=3)latency=options[result-1];if(result==4)legacy=!legacy;
+  if(!init())MessageBoxW(h,L"Controlla l'uscita predefinita di Windows e scegli Riapri uscita predefinita.",L"Micelio",MB_ICONWARNING);
+ }
+ ~Desktop(){closeDevice();if(ready)CloseHandle(ready);if(cancel)CloseHandle(cancel);}
+};
+}

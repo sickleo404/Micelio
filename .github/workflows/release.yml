@@ -1,0 +1,46 @@
+name: Pubblica Micelio
+on:
+  push:
+    branches: [main]
+    paths: ['release/VERSION']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: micelio-release
+  cancel-in-progress: false
+jobs:
+  verifica:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 tools/verifica.py "v$(cat release/VERSION)"
+          mkdir -p build
+          for test in testfield testlab; do
+            g++ -O3 -std=c++17 "src/$test.cpp" -o "build/$test"
+            "build/$test"
+          done
+  pubblica:
+    needs: verifica
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Crea la release e allega i file verificati
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(cat release/VERSION)
+          tag="v$version"
+          gh release create "$tag" --target "$GITHUB_SHA" --title "Micelio $version" \
+            --notes-file release/NOTE.md release/SHA256.txt LEGGIMI.txt \
+            "release/Micelio-$version-Windows.zip" \
+            "release/Micelio-$version-Windows-VST3.zip" \
+            "release/Micelio-$version-Sorgenti.zip"
