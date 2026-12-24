@@ -4,7 +4,7 @@ dist=Path('dist')
 out=Path('download')
 out.mkdir(exist_ok=True)
 def pack(name,base,paths,target=None):
-    f=out/f'Micelio-4.2.0-{name}.zip'
+    f=out/f'Micelio-4.3.0-{name}.zip'
     files=[p for p in paths if p.is_file()]
     with zipfile.ZipFile(f,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=9,allowZip64=False) as archive:
         for path in sorted(files):
@@ -26,5 +26,5 @@ pack('Windows',dist,[p for p in app if 'Micelio.vst3' not in p.parts],'build/app
 pack('Windows-VST3',dist,app,'build/bundle40')
 source=[Path(p) for p in ['build-mp3.sh','build/lame.tgz','BUILD.md','build.sh','USER-GUIDE.txt','make_zips.py']]+list(Path('pluginterfaces').rglob('*'))+list(Path('src').rglob('*'))+[p for p in app if p.suffix not in ['.exe','.vst3','.dll']]
 pack('Sources',Path('.'),source,'build/sources40')
-(out/'SHA256-4.2.0.txt').write_text(''.join(hashlib.sha256(f.read_bytes()).hexdigest()+'  '+f.name+'\n' for f in sorted(out.glob('Micelio-4.2.0-*.zip'))))
-shutil.copyfile(dist/'USER-GUIDE.txt',out/'Guide-4.2.0.txt')
+(out/'SHA256-4.3.0.txt').write_text(''.join(hashlib.sha256(f.read_bytes()).hexdigest()+'  '+f.name+'\n' for f in sorted(out.glob('Micelio-4.3.0-*.zip'))))
+shutil.copyfile(dist/'USER-GUIDE.txt',out/'Guide-4.3.0.txt')

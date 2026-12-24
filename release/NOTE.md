@@ -1,11 +1,14 @@
-## Micelio 4.2.0 — Spatial audio
+## Micelio 4.3.0 — Windows Spatial Sound
 
-Use the new two-icon toolbar on the left of the network. The roots icon opens the living network. The head profile opens the listening map and enables spatial audio on first use.
+The standalone app can now send individual moving audio objects to the Windows spatial renderer. Nodes sharing a source keep separate positions when Windows provides enough objects. Other voices and shared effects use the front stereo bed.
 
-1. Press **Start** and try headphones. Drag a numbered node around the listener. Move outward for a quieter, more reverberant sound.
-2. Switch **Orbit** on or off for each node. Select a node to change the time per revolution, direction or mixer source.
-3. Return to the roots to keep editing the same nodes. The spatial mix keeps playing. Use **Spatial OFF** in the map to bypass it.
+### Set up headphones
+1. In Windows Settings → System → Sound, choose your default output and enable **Windows Sonic for Headphones** or **DTS Headphone:X** under Spatial sound. DTS requires a compatible installation and license.
+2. Launch Micelio.exe and select **Audio → Windows Spatial Sound · Sonic / DTS**.
+3. Press **Start**, open the head icon and turn on **Spatial ON**. Check the active object count. Start with one audible voice and one orbit.
 
-The app and VST3 use stereo spatial cues. No surround setup is required. Existing presets open with spatial processing off. Presets saved after using the map require Micelio 4.2.0 or later.
+If activation fails, the app reports stereo fallback. After changing devices or renderers, choose **Audio → Reopen default output**. The app does not change Windows settings. The VST3 and WAV/MP3 exports remain stereo.
 
-[Full guide](https://github.com/sickleo404/Micelio/blob/v4.2.0/README.md) · [Spatial view](https://github.com/sickleo404/Micelio/blob/v4.2.0/docs/spatial.png)
+This is an experimental Windows output path. Routing and stereo fallback were tested in development. Live Windows Sonic and DTS playback still require validation on native Windows.
+
+[Full guide](https://github.com/sickleo404/Micelio/blob/v4.3.0/README.md)

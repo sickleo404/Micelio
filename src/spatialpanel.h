@@ -91,7 +91,12 @@ void roomPanel(Painter& p){
  button(p,ROOM_RESET,959,378,157,35,L"Reset orbit");
  p.line(700,434,1116,434,edgeCol);
  p.text(L"Drag a node around the listener to place its sound.",702,461,13,light);
- p.text(L"Farther away means less volume and more room.",702,484,13,muted);
+ int status=host.spatialStatus();
+ wstring info=host.plugin()?L"Stereo output  ·  spatial rendering by the DAW or plugin":
+  status==-2?L"Stereo  ·  Audio menu for Windows Spatial Sound":
+  status<0?L"Stereo fallback  ·  check Windows spatial sound settings":
+  L"Windows Spatial Sound  ·  "+num(status)+L" active objects";
+ p.text(info,702,484,13,status==-1?gold:muted);
  button(p,ROOM_ROW+N,700,510,416,34,L"Mixer  ·  "+wstring(buses[c]),2);
 }
 void toolRail(Painter& p){

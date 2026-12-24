@@ -52,7 +52,7 @@ int main(int argc,char** argv){
  auto* ui=ctrl->createView(ViewType::kEditor);assert(ui);ViewRect r;assert(ui->getSize(&r)==kResultOk);
  auto host=CreateWindowA("STATIC","Host",WS_VISIBLE|WS_OVERLAPPEDWINDOW,10,10,r.getWidth(),r.getHeight(),nullptr,nullptr,GetModuleHandleA(nullptr),nullptr);
  assert(host&&ui->attached(host,kPlatformTypeHWND)==kResultOk);
- HWND ed=FindWindowExA(host,nullptr,"MicelioSynthUI420",nullptr);assert(ed);
+ HWND ed=FindWindowExA(host,nullptr,"MicelioSynthUI430",nullptr);assert(ed);
  auto click=[&](int x){
   SendMessageW(ed,WM_PAINT,0,0);
   SendMessageW(ed,WM_LBUTTONDOWN,MK_LBUTTON,MAKELPARAM(x,111));

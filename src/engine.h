@@ -10,6 +10,7 @@ namespace mc {
 #include "sampler.h"
 struct Voice {float phase=0,duo=0,speed=0,detune=0,age=0,att=0,fall=0,amp=0,pan=0,color=0;int kind=0,key=-1;};
 #include "spacefx.h"
+#include "objectmix.h"
 class Engine {
  SpaceFX spaceFX;
  Model& m;
@@ -220,7 +221,7 @@ public:
    if(sampler.wave){sampler.start(v,fs,hz(pitch)/hz(60),amp);return;}
   }
   add(pitch,3,.145f*amp,.31f*sin1(pitch*.191f),.58f,key);}
- void process(float* left,float* right,int count,bool run,float tempo=1){
+ void process(float* left,float* right,int count,bool run,float tempo=1,ObjectMix* objects=nullptr){
 #ifdef __SSE2__
   // Avoid subnormal slowdowns in decaying filters, restore the DAW's state.
   struct DenormalGuard{
@@ -305,8 +306,9 @@ public:
     b=mixer.strip(i,b,v[BRIGHT]);
     float level=i==MANUAL?v[vol(i)]:v[vol(i)]*go*(i<4?gain[i]:1.f),pos=i<4?balance[i]:0;
     float al=b.l*level*(1-max(0.f,pos)),ar=b.r*level*(1+min(0.f,pos));
+    float dry=objects?1-objects->split(i,.5f*(al+ar)):1;
     if(spaceFX.active)spaceFX.place(i,al,ar);
-    l+=al;r+=ar;
+    l+=dry*al;r+=dry*ar;
     if(i!=EVENTBUS){capture.l+=al;capture.r+=ar;}
     auxL+=al*mixer.tracks[i].send;auxR+=ar*mixer.tracks[i].send;
    }
@@ -339,6 +341,10 @@ public:
    auto limit=[](float x){return .965f*x/std::sqrt(1+x*x);};
    left[j]=limit((lowL-highL)*g);right[j]=limit((lowR-highR)*g);
    mixer.protect(left[j],right[j],v);
+   if(objects){
+    objects->bedL[j]=left[j];objects->bedR[j]=right[j];
+    objects->finish(j,tone,amp,cut,dc,g,mixer.comp*mixer.limited,left[j],right[j]);
+   }
    meter=max(meter*(1-4*dt),max(std::abs(left[j]),std::abs(right[j])));
   }
   if(meter<1.e-12f)meter=0;m.level=meter;

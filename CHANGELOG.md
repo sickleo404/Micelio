@@ -1,5 +1,10 @@
 # Micelio release history
 
+## 4.3.0
+- Optional Windows Spatial Sound output in the standalone app with dynamic objects and a stereo bed.
+- Independent positions for nodes sharing a mixer voice, subject to available objects.
+- Active object count, stereo fallback status and stereo recording fold-down.
+
 ## 4.2.0
 - Switch between roots and a stereo listening map with the same ten node slots.
 - Set distance, mixer source, orbit direction and period for each node.

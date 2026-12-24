@@ -18,6 +18,7 @@ struct Host {
  Model model;
  virtual void edit(int,float,int){}
  virtual void dirty(){}
+ virtual int spatialStatus(){return -2;}
  virtual bool recording(){return false;}
  virtual void record(HWND){}
  virtual bool pending(){return false;}
@@ -118,7 +119,7 @@ struct UI {
     if(!local)dirty=true;
    }
   }
-  int state[]={deviceRevision,tuningKey,bio.recording,bio.failed,m.liveInput,csvActive(),page,channel,selected,linking,lit,hover,drag.id,labPick[channel],labFrom,labTo,
+  int state[]={host.spatialStatus(),deviceRevision,tuningKey,bio.recording,bio.failed,m.liveInput,csvActive(),page,channel,selected,linking,lit,hover,drag.id,labPick[channel],labFrom,labTo,
    mixFold,synFold,fxIndex,fxFold,masterFold,rollFlash>0,rolledBack,dice.past.empty(),
    m.preset,m.running,m.length,m.frames>1,m.writing,m.loop,
    int(m.recordMask),m.frozen[channel],m.loopState[channel],garden.count,host.recording(),host.pending(),
@@ -851,7 +852,7 @@ struct UI {
   g.DrawBezier(&pen,58,41,57,51,66,60,56,60);
   for(int j:{-1,1})for(int k=1;k<4;k++)p.line(56+j*(3+k),41,56+j*(4+k*3),46-k*.5f,0xff82b6a4);
   int env=m.index(ECO);DWORD ink=worlds[env].glow;
-  p.text(L"Micelio",85,32,28,light);p.text(L"ECOSYSTEMS   /   4.2.0",87,56,11,0xffd5bf98);
+  p.text(L"Micelio",85,32,28,light);p.text(L"ECOSYSTEMS   /   4.3.0",87,56,11,0xffd5bf98);
   button(p,PREV,268,20,40,44,L"‹",0,25);
   p.face(314,20,209,44,6,0xff101b19,tint(panel,ink,hover==LIST?.21f:.08f),tint(panel,ink,.41f));
   p.text(habitat[env],418,42,15,ink,1,1);bind(LIST,314,20,209,44);
@@ -1003,10 +1004,10 @@ struct UI {
   GdiplusStartupInput input;
   if(GdiplusStartup(&token,&input,nullptr)!=Ok)return false;
   fonts=new Fonts;garden.update(m,.05f);
-  WNDCLASSW wc{};wc.hInstance=module;wc.lpfnWndProc=proc;wc.lpszClassName=L"MicelioSynthUI420";wc.hCursor=LoadCursor(nullptr,IDC_ARROW);wc.hIcon=LoadIconW(module,MAKEINTRESOURCEW(1));RegisterClassW(&wc);
+  WNDCLASSW wc{};wc.hInstance=module;wc.lpfnWndProc=proc;wc.lpszClassName=L"MicelioSynthUI430";wc.hCursor=LoadCursor(nullptr,IDC_ARROW);wc.hIcon=LoadIconW(module,MAKEINTRESOURCEW(1));RegisterClassW(&wc);
   DWORD style=(parent?WS_CHILD:WS_OVERLAPPED|WS_THICKFRAME|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX|WS_MAXIMIZEBOX)|WS_VISIBLE;
   RECT r{0,0,W,H};AdjustWindowRect(&r,style,FALSE);
-  return CreateWindowW(wc.lpszClassName,L"Micelio 4.2.0  /  Sound Ecosystems",style,parent?0:CW_USEDEFAULT,parent?0:CW_USEDEFAULT,r.right-r.left,r.bottom-r.top,parent,nullptr,module,this)!=nullptr;
+  return CreateWindowW(wc.lpszClassName,L"Micelio 4.3.0  /  Sound Ecosystems",style,parent?0:CW_USEDEFAULT,parent?0:CW_USEDEFAULT,r.right-r.left,r.bottom-r.top,parent,nullptr,module,this)!=nullptr;
  }
 };
 }
