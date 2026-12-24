@@ -101,9 +101,12 @@ struct UI {
  std::unique_ptr<Bitmap> surface;
  // Only refresh panel chrome when controls, automation or status change.
  float previous[NP]{};
+ uint64_t lastOrbit=0;bool lastEnabled=false;
  int indicators[48]{},modes[N*N]{};
  bool panelsChanged(){
   bool dirty=!ready;
+  uint64_t settings=m.used(selected)?(m.spatial.node[selected].load()>>32):0;
+  if(settings!=lastOrbit||lastEnabled!=m.spatial.enabled){dirty=true;lastOrbit=settings;lastEnabled=m.spatial.enabled;}
   auto current=m.clip();if(current!=shownClip){shownClip=current;dirty=true;}
   for(int i=0;i<NP;i++){
    float value=m.p[i];
@@ -144,7 +147,7 @@ struct UI {
    c.shown=value;
    patch(c.x-8,c.y-14,c.w+16,50,[&](Painter& p){drawSlider(p,c.id,c.label,c.x,c.y,c.w,c.color,value);});
   }
-  if(page==0){
+  if(page==0&&!roomView){
    auto point=m.point(selected);auto packed=point.pack();
    if(refresh||lastPoint!=packed){
     lastPoint=packed;
@@ -201,6 +204,7 @@ struct UI {
  void announce(int first,int last){for(int i=first;i<last;i++)if(i<RUN||i>BYPASS)host.edit(i,m.p[i],0);host.dirty();}
  void toggle(){if(host.plugin()&&m.index(SYNC))change(SYNC,0);change(RUN,!m.running);}
 #include "keyboard.h"
+#include "spatialpanel.h"
  void play(int i){m.touch=m.pad(i);lit=i;age=.27f;}
  void select(int idx){m.load((idx+NPRE)%NPRE);announce(0,SEED+1);announce(MINORSCALE,MINORSCALE+1);}
  void habitatSelect(int idx){
@@ -211,9 +215,9 @@ struct UI {
  int effect(int f)const{return fx(channel,f);}
  void file(bool save){
   wchar_t path[pathCapacity]={};if(!choose(win,path,save))return;
-  bool ok=save?saveState(path,m.save(),m.clip()):readState(path,m);
+  bool ok=save?saveState(path,m.save(),m.clip(),m.spatial.save()):readState(path,m);
   if(!ok)MessageBoxW(win,L"Cannot read or write this file.",L"Micelio",MB_ICONWARNING);
-  if(!save&&ok){bio.disconnect(m);deviceRevision++;dice.past.clear();rollFlash=0;linking=-1;if(m.used(selected))follow(selected);announce(0,NP);}
+  if(!save&&ok){roomView=m.spatial.visited&&m.spatial.enabled;ready=false;bio.disconnect(m);deviceRevision++;dice.past.clear();rollFlash=0;linking=-1;if(m.used(selected))follow(selected);announce(0,NP);}
  }
  int popup(const wchar_t* const* list,int n,int value,int x,int y){
   HMENU menu=CreatePopupMenu();
@@ -283,6 +287,8 @@ struct UI {
  void bind(int id,int x,int y,int w,int h,bool slider=false){if(nHits<256)hits[nHits++]={id,x,y,w,h,slider};}
  Hit hit(int x,int y)const{
   if(y>=139&&y<490&&x>=25&&x<=663){
+   if(x<66)return {y>=146&&y<180?ROOT_TOOL:y>=188&&y<222?SPACE_TOOL:-1};
+   if(roomView)return roomHit(x,y);
    int id=-1;float best=26;
    for(int i=0;i<N;i++)if(m.used(i)){
     float l=(Pt{float(x),float(y)}-garden.q[i]).len();if(l<best){best=l;id=i;}
@@ -399,6 +405,7 @@ struct UI {
     }
     change(GROW,!m.index(GROW));if(m.index(GROW))change(NETWORK,1);break;
    case HOME_ROOT:
+    if(roomView){for(int i=0;i<N;i++)m.spatial.node[i]=Orbit::initial(i).pack();host.dirty();ready=false;break;}
     if((m.frames||m.writing)&&MessageBoxW(win,L"Reset the network and clear recorded gestures?",L"Micelio",MB_YESNO|MB_ICONQUESTION)!=IDYES)break;
     m.defaults();follow(2);linking=-1;announce(NETWORK,FX);announce(OLD,V25);announce(EXT,PARAM);announce(LAB_NODES,V35);announce(FIELD_NODES,NP);break;
    case RECIPE:k=popup(recipes,4,-1,x,y);if(k>=0){m.recipe(channel,k);announce(effect(0),effect(0)+STRIDE);}break;
@@ -434,6 +441,14 @@ struct UI {
  }
  void context(int x,int y){
   auto h=hit(x,y);
+  if(y>=139&&y<490&&x>=25&&x<=663){
+   if(x<66)return;
+   if(roomView){
+    if(h.id>=ROOM_DOT){follow(h.id-ROOM_DOT);page=0;roomAction(ROOM_SOURCE,x,y);}
+    else if(x<430&&m.count()<N){newNode(false,{dx*.5f,dy*.5f});grab={};moving=true;roomMove(selected,x,y);moving=false;}
+    return;
+   }
+  }
   if(h.id>=NODE&&h.id<NODE+N){
    follow(h.id-NODE);page=0;
    const wchar_t* choices[]={L"Assign parameter...",L"Duplicate node",L"Delete node",L"Edit link..."};
@@ -449,7 +464,11 @@ struct UI {
  }
  void press(int x,int y){
   SetFocus(win);auto h=hit(x,y);int id=h.id;
-  if(id>=PIANO){
+  if(id>=ROOM_DOT){
+   int i=id-ROOM_DOT;follow(i);page=0;drag=h;m.spatial.held=i;
+   downAt={float(x),float(y)};grab=downAt-roomPoint(i);moving=false;SetCapture(win);
+  }else if(id>=ROOT_TOOL)roomAction(id,x,y);
+  else if(id>=PIANO){
    drag=h;SetCapture(win);keyDown(9,id-PIANO);
   }else if(id>=ATTACK_DIAL&&id<=VELOCITY_DIAL){
    drag=h;SetCapture(win);dialStart=m.keyDial[id-ATTACK_DIAL];dialY=y;
@@ -476,6 +495,7 @@ struct UI {
  void move(int x,int y){
   hover=drag.id>=0?drag.id:hit(x,y).id;SetCursor(LoadCursor(nullptr,hover>=0?IDC_HAND:IDC_ARROW));
   int id=drag.id;if(id<0)return;
+  if(id>=ROOM_DOT){roomMove(id-ROOM_DOT,x,y);return;}
   if(id>=PIANO){int k=hit(x,y).id;if(k>=PIANO)keyDown(9,k-PIANO);else keyUp(9);return;}
   if(id>=ATTACK_DIAL){m.keyDial[id-ATTACK_DIAL]=unit(dialStart+(dialY-y)*.006f);ready=false;return;}
   if(labFrom>=0){
@@ -500,6 +520,7 @@ struct UI {
  }
  void endDrag(){
   int id=drag.id;drag={};if(id<0)return;
+  if(id>=ROOM_DOT){m.spatial.held=-1;moving=false;return;}
   if(id>=ATTACK_DIAL){if(id>=PIANO)keyUp(9);return;}
   if(labFrom>=0){reorder();labFrom=labTo=-1;InvalidateRect(win,nullptr,FALSE);return;}
   if(id>=NODE){
@@ -543,6 +564,7 @@ struct UI {
   p.text(L"Y   "+wstring(axisName(t,1))+L"  "+num(step(1-y,100))+L"%",924,313,13,muted);
  }
  void rootPanel(Painter& p){
+  if(roomView){roomPanel(p);return;}
   bool grow=m.index(GROW);int i=selected,t=m.target(i);
   p.text(L"EVOLUTION",700,159,12,mint,0,1);
   button(p,GROW,935,143,181,31,grow?L"Growth on":L"Growth off",grow?1:0);
@@ -813,6 +835,7 @@ struct UI {
  void paint(Graphics& g){
   g.SetSmoothingMode(SmoothingModeAntiAlias);g.SetTextRenderingHint(TextRenderingHintAntiAliasGridFit);
   Painter p{g,fonts};
+  if(roomView&&!m.spatial.visited)roomView=false;
   if(!m.used(selected)){
    for(int i=0;i<N;i++)if(m.used(i)){follow(i);break;}
   }
@@ -828,7 +851,7 @@ struct UI {
   g.DrawBezier(&pen,58,41,57,51,66,60,56,60);
   for(int j:{-1,1})for(int k=1;k<4;k++)p.line(56+j*(3+k),41,56+j*(4+k*3),46-k*.5f,0xff82b6a4);
   int env=m.index(ECO);DWORD ink=worlds[env].glow;
-  p.text(L"Micelio",85,32,28,light);p.text(L"ECOSYSTEMS   /   4.1.0",87,56,11,0xffd5bf98);
+  p.text(L"Micelio",85,32,28,light);p.text(L"ECOSYSTEMS   /   4.2.0",87,56,11,0xffd5bf98);
   button(p,PREV,268,20,40,44,L"‹",0,25);
   p.face(314,20,209,44,6,0xff101b19,tint(panel,ink,hover==LIST?.21f:.08f),tint(panel,ink,.41f));
   p.text(habitat[env],418,42,15,ink,1,1);bind(LIST,314,20,209,44);
@@ -841,7 +864,7 @@ struct UI {
   p.casing(24,84,640,486,54);
   button(p,NETWORK,40,97,96,30,m.index(NETWORK)?L"Net ON":L"Net OFF",m.index(NETWORK)?2:0);
   diceBar(p);
-  button(p,HOME_ROOT,415,97,108,30,L"Reset");
+  button(p,HOME_ROOT,415,97,108,30,roomView?L"Reset space":L"Reset");
   button(p,ADDNODE,534,97,114,30,L"+ Node",m.count()<N?2:4);
   bool rec=m.writing;int size=m.frames;
   p.text(L"GESTURES",43,515,11,gold,0,1);
@@ -885,10 +908,12 @@ struct UI {
   if(size)p.line(398,529,398+146*unit(progress),529,rec?rose:gold,4);
  }
  void network(Painter& p){
+  if(roomView){roomMap(p);toolRail(p);return;}
   garden.paint(p,m,selected,moving?drag.id-NODE:-1,linking);
   if(linking>=0){p.box(190,450,308,30,10,bg);p.text(L"Choose the second node",344,466,14,gold,1,1);}
   if(m.lastHz>0)p.text(num(int(m.lastHz+.5f))+L" Hz",645,475,12,muted,2);
-  if(m.length||m.liveInput){p.line(44,474,128,474,edgeCol,2);p.dot(44+84*m.signal,474,3,mint);}
+  if(m.length||m.liveInput){p.line(78,474,162,474,edgeCol,2);p.dot(78+84*m.signal,474,3,mint);}
+  toolRail(p);
  }
  void meter(Painter& p,int bars){
   SolidBrush trough(0xff14201f);p.g.FillRectangle(&trough,887,656,226,18);
@@ -978,10 +1003,10 @@ struct UI {
   GdiplusStartupInput input;
   if(GdiplusStartup(&token,&input,nullptr)!=Ok)return false;
   fonts=new Fonts;garden.update(m,.05f);
-  WNDCLASSW wc{};wc.hInstance=module;wc.lpfnWndProc=proc;wc.lpszClassName=L"MicelioSynthUI410";wc.hCursor=LoadCursor(nullptr,IDC_ARROW);wc.hIcon=LoadIconW(module,MAKEINTRESOURCEW(1));RegisterClassW(&wc);
+  WNDCLASSW wc{};wc.hInstance=module;wc.lpfnWndProc=proc;wc.lpszClassName=L"MicelioSynthUI420";wc.hCursor=LoadCursor(nullptr,IDC_ARROW);wc.hIcon=LoadIconW(module,MAKEINTRESOURCEW(1));RegisterClassW(&wc);
   DWORD style=(parent?WS_CHILD:WS_OVERLAPPED|WS_THICKFRAME|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX|WS_MAXIMIZEBOX)|WS_VISIBLE;
   RECT r{0,0,W,H};AdjustWindowRect(&r,style,FALSE);
-  return CreateWindowW(wc.lpszClassName,L"Micelio 4.1.0  /  Sound Ecosystems",style,parent?0:CW_USEDEFAULT,parent?0:CW_USEDEFAULT,r.right-r.left,r.bottom-r.top,parent,nullptr,module,this)!=nullptr;
+  return CreateWindowW(wc.lpszClassName,L"Micelio 4.2.0  /  Sound Ecosystems",style,parent?0:CW_USEDEFAULT,parent?0:CW_USEDEFAULT,r.right-r.left,r.bottom-r.top,parent,nullptr,module,this)!=nullptr;
  }
 };
 }

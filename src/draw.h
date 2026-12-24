@@ -240,7 +240,7 @@ struct Garden {
    float w=label.size()*7.45f+14;
    Caption best{};float cost=1e6f;
    for(int side=0;side<4;side++){
-    float x=std::clamp(a.x+(side<2?0.f:(side==2?1.f:-1.f)*(w/2+25)),27+w/2,661-w/2);
+    float x=std::clamp(a.x+(side<2?0.f:(side==2?1.f:-1.f)*(w/2+25)),68+w/2,661-w/2);
     float y=a.y+(side==0?34:side==1?-34:0);if(y<151||y>478)continue;
     float score=2*side;
     for(int j=0;j<N;j++)if(m.used(j)&&fabsf(q[j].x-x)<w/2+18&&fabsf(q[j].y-y)<28)score+=1000;

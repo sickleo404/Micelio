@@ -98,9 +98,10 @@ public:
  tresult setComponentState(IBStream* stream)override{return setState(stream);}
  tresult getState(IBStream* stream)override{
   if(!stream)return kInvalidArgument;
+  auto room=model.spatial.save();
   return writeBank(model.save(),model.clip(),[&](const void* data,int n){
    int32 got=0;return stream->write(const_cast<void*>(data),n,&got)==kResultOk&&got==n;
-  })?kResultOk:kResultFalse;
+  },&room)?kResultOk:kResultFalse;
  }
  tresult setBusArrangements(SpeakerArrangement*,int32 ni,SpeakerArrangement* out,int32 no)override{
   return ni==0&&no==1&&out&&*out==SpeakerArr::kStereo?kResultTrue:kResultFalse;
@@ -217,7 +218,7 @@ public:
  }
  tresult getClassInfo2(int32 i,PClassInfo2* info)override{
   if(i||!info)return kInvalidArgument;
-  *info=PClassInfo2(cid,PClassInfo::kManyInstances,kVstAudioEffectClass,"Micelio",0,"Instrument|Synth","Micelio","4.1.0",kVstVersionString);return kResultOk;
+  *info=PClassInfo2(cid,PClassInfo::kManyInstances,kVstAudioEffectClass,"Micelio",0,"Instrument|Synth","Micelio","4.2.0",kVstVersionString);return kResultOk;
  }
  tresult createInstance(FIDString cls,FIDString iid,void** out)override{
   if(!out||!cls||!iid)return kInvalidArgument;*out=nullptr;if(memcmp(cls,cid,16))return kNoInterface;
@@ -227,6 +228,6 @@ public:
 extern "C" {
 BOOL WINAPI DllMain(HINSTANCE dll,DWORD reason,LPVOID){if(reason==DLL_PROCESS_ATTACH)mc::module=dll;return TRUE;}
 __declspec(dllexport) bool InitDll(){return true;}
-__declspec(dllexport) bool ExitDll(){UnregisterClassW(L"MicelioSynthUI410",mc::module);return true;}
+__declspec(dllexport) bool ExitDll(){UnregisterClassW(L"MicelioSynthUI420",mc::module);return true;}
 __declspec(dllexport) IPluginFactory* GetPluginFactory(){return new Factory;}
 }

@@ -29,8 +29,8 @@ template<class Writer>inline bool atomicFile(const wchar_t* name,Writer writer){
  }
  return false;
 }
-inline bool saveState(const wchar_t* name,const Model::State& state,SamplePtr sample={}){
- return atomicFile(name,[&](auto write){return writeBank(state,sample,write);});
+inline bool saveState(const wchar_t* name,const Model::State& state,SamplePtr sample={},RoomState room={}){
+ return atomicFile(name,[&](auto write){return writeBank(state,sample,write,&room);});
 }
 inline bool readState(const wchar_t* name,Model& m){
  FILE* f=openDisk(name,L"rb");if(!f)return false;

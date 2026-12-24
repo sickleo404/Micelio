@@ -73,6 +73,24 @@ int main(int argc,char** argv){
  }
  d->synth.prepare(48000);d->alive=true;m.p[RUN]=1;m.p[GROW]=1;
  float l[480],r[480];auto run=[&](int ticks){while(ticks--){d->synth.process(l,r,480,true);ui.garden.update(m,.01f);}};
+ if(argc>1&&!strcmp(argv[1],"space")){
+  m.p[GROW]=0;run(30);screen(L"Roots42.png");auto base=m.anchor(0);
+  click(45,205);assert(ui.roomView&&m.spatial.enabled);
+  auto a=m.spatial.get(0),b=m.spatial.get(1);
+  run(150);assert(m.spatial.get(0).phase!=a.phase&&m.spatial.get(1).phase==b.phase);
+  screen(L"Spatial.png");ui.drawFrame();assert(ui.surface->Save(L"Native.png",&png,nullptr)==Ok);
+  click(633,198);assert(!m.spatial.get(0).spin&&m.spatial.get(2).spin);
+  auto pt=ui.roomPoint(0);ui.press(int(pt.x),int(pt.y));ui.move(389,314);ReleaseCapture();
+  assert(m.spatial.get(0).radius>95&&(m.anchor(0)-base).len()<.01f);
+  screen();click(753,395);assert(m.count()==6);
+  click(45,164);assert(!ui.roomView&&m.used(5)&&m.spatial.enabled);
+  ui.insert(TDRONE);assert(m.count()==7);
+  click(45,205);screen();assert(ui.roomHit(500,372).id==UI::ROOM_ROW+6);
+  click(1000,162);assert(!m.spatial.enabled);
+  auto room=m.spatial.save();assert(saveState(L"Space.micelio",m.save(),m.clip(),room));
+  m.defaults();assert(readState(L"Space.micelio",m));assert(m.count()==7&&m.spatial.node[0]==room.node[0]);
+  puts("PASS spatial tool, independent rotation, dragging, shared nodes, bypass and preset");return 0;
+ }
  if(argc>1&&!strcmp(argv[1],"field")){
   run(120);screen();click(300,603);screen(L"Samples.png");assert(ui.page==7);
   for(int t=TREAD;t<DEST;t++){

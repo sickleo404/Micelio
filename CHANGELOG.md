@@ -1,5 +1,10 @@
 # Micelio release history
 
+## 4.2.0
+- Switch between roots and a stereo listening map with the same ten node slots.
+- Set distance, mixer source, orbit direction and period for each node.
+- Save spatial settings in presets and VST3 state while retaining existing automation IDs.
+
 ## 4.1.0
 - Resizable, DPI-aware Windows app with native-resolution drawing.
 - Adaptive 88-key piano with octave shift, sustain, attack, release and velocity.

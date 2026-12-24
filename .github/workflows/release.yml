@@ -19,7 +19,7 @@ jobs:
       - run: |
           python3 tools/verify.py "v$(cat release/VERSION)"
           mkdir -p build
-          for test in testfield testlab; do
+          for test in testfield testlab testspace; do
             g++ -O3 -std=c++17 "src/$test.cpp" -o "build/$test"
             "build/$test"
           done

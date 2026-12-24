@@ -1,9 +1,11 @@
-## Micelio 4.1.0 — Full-screen keyboard and recording
+## Micelio 4.2.0 — Spatial audio
 
-- **Resize the Windows app** by dragging its edges. The interface renders directly at the available resolution, including on high-DPI displays. Press **F11** for full screen and **Esc** to return.
-- **Play all 88 keys** in full screen, in a maximized window or when the client area reaches 1160 × 800 pixels. Drag across the keys, hold A–L for chords, transpose the computer keys by octave and adjust sustain, attack, release and velocity. Smaller windows retain the nine scale pads.
-- **Record first, save afterwards.** Click **REC** once to start capturing the stereo mix. Click the same button to stop, choose the destination and select 24-bit WAV or 320 kbps MP3. If you cancel, click **Save…** to reopen the dialog.
+Use the new two-icon toolbar on the left of the network. The roots icon opens the living network. The head profile opens the listening map and enables spatial audio on first use.
 
-Extract the complete Windows ZIP. Keep libmp3lame.dll beside Micelio.exe for MP3 export. The Windows-VST3 archive also includes the plugin. The expanded keyboard and recorder belong to the standalone app. Preset and automation IDs are unchanged.
+1. Press **Start** and try headphones. Drag a numbered node around the listener. Move outward for a quieter, more reverberant sound.
+2. Switch **Orbit** on or off for each node. Select a node to change the time per revolution, direction or mixer source.
+3. Return to the roots to keep editing the same nodes. The spatial mix keeps playing. Use **Spatial OFF** in the map to bypass it.
 
-[User guide](https://github.com/sickleo404/Micelio/blob/v4.1.0/README.md) · [LAME encoder](https://lame.sourceforge.io/)
+The app and VST3 use stereo spatial cues. No surround setup is required. Existing presets open with spatial processing off. Presets saved after using the map require Micelio 4.2.0 or later.
+
+[Full guide](https://github.com/sickleo404/Micelio/blob/v4.2.0/README.md) · [Spatial view](https://github.com/sickleo404/Micelio/blob/v4.2.0/docs/spatial.png)

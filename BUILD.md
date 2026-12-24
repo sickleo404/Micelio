@@ -14,14 +14,14 @@ The first command builds dist/Micelio.exe and the Micelio.vst3 bundle. Pass exe 
 
 ```bash
 mkdir -p build
-for test in testfield testlab testdice testeco studiotest check; do
+for test in testfield testlab testspace testdice testeco studiotest check; do
   g++ -O3 -std=c++17 "src/$test.cpp" -o "build/$test" && "build/$test" || exit 1
 done
 x86_64-w64-mingw32-g++-win32 -std=c++17 -I. -static src/smoke.cpp -lole32 -o build/host.exe
 x86_64-w64-mingw32-g++-win32 -std=c++17 -static src/launch.cpp -o build/launch.exe
 ```
 
-With a display and audio output, run test.exe in Windows or Wine from a writable folder two levels below the repository root. Run again with field, lab, dice and studio individually. These exercise sampling, CSV, tuning, effect order, randomization and mixer controls. Run launch.exe from the extracted application folder with other instances closed. Pass the inner Micelio.vst3 binary path to host.exe. Test real MIDI and serial devices and native DAW operation separately.
+With a display and audio output, run test.exe in Windows or Wine from a writable folder two levels below the repository root. Run again with field, lab, space, dice and studio individually. These exercise sampling, CSV, tuning, effect order, randomization and mixer controls. Run launch.exe from the extracted application folder with other instances closed. Pass the inner Micelio.vst3 binary path to host.exe. Test real MIDI and serial devices and native DAW operation separately.
 
 ## State compatibility
 
@@ -32,3 +32,7 @@ The 822 parameters retain IDs 0–781 from 3.5. Network destinations are separat
 Run `bash build-mp3.sh` before packaging. The Sources ZIP includes the unmodified LAME 3.100 source in build/lame.tgz. A Git checkout fetches the same archive with curl and verifies the SHA-256 digest. The script uses GNU Make and the MinGW-w64 C compiler to build a replaceable encoder DLL. Keep the DLL alongside Micelio.exe. The executable can still export WAV without it.
 
 Build src/testflow.cpp using the same options as src/testwin.cpp. Run it in a writable directory with the encoder DLL, a working output device and no other Micelio windows. It checks F11, restoration, the 88-key layout, small and 4K surfaces, cancellation of the save dialog, both export formats and Unicode paths.
+
+## Spatial state
+
+Spatial banks use tags 0x4243494d and 0x4343494d (with WAV). The original fixed state is followed by 88 bytes of spatial settings and then the optional length-prefixed WAV. Unvisited maps use the original bank format. No automation IDs were reassigned. The spatial DSP test checks directional levels, distance, reflections, bypass and malformed state. The Windows space test checks both tools and shared nodes.

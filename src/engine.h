@@ -9,7 +9,9 @@
 namespace mc {
 #include "sampler.h"
 struct Voice {float phase=0,duo=0,speed=0,detune=0,age=0,att=0,fall=0,amp=0,pan=0,color=0;int kind=0,key=-1;};
+#include "spacefx.h"
 class Engine {
+ SpaceFX spaceFX;
  Model& m;
  FieldPlayer sampler;Tuning tuning;
  float fs=48000,dt=1.f/48000,table[8193]{},v[NP]{},meter=0,go=0,mute=1;
@@ -114,6 +116,7 @@ class Engine {
   }
  }
  void control(float tempo){
+  spaceFX.update(m,32*dt,on);
   unsigned change=m.shuffle;
   if(change&1)return; // A UI update in flight can wait one control block.
   if(change!=lastShuffle){
@@ -186,7 +189,7 @@ public:
  Network net;
  explicit Engine(Model& model):m(model){for(int i=0;i<=8192;i++)table[i]=float(std::sin(tau*i/8192));}
  void prepare(double sr){
-  fs=sr;dt=1/fs;net={};netTick=0;period=max(1,int(fs/32/180));
+  fs=sr;spaceFX.init(fs);dt=1/fs;net={};netTick=0;period=max(1,int(fs/32/180));
   const float len[]={.05311,.06137,.07129,.07907,.09157,.10181,.11549,.12983};
   for(int i=0;i<8;i++)fd[i].init(int(sr*len[i])|1);
   echo[0].init(fs,.577f);echo[1].init(fs,.817f);
@@ -302,6 +305,7 @@ public:
     b=mixer.strip(i,b,v[BRIGHT]);
     float level=i==MANUAL?v[vol(i)]:v[vol(i)]*go*(i<4?gain[i]:1.f),pos=i<4?balance[i]:0;
     float al=b.l*level*(1-max(0.f,pos)),ar=b.r*level*(1+min(0.f,pos));
+    if(spaceFX.active)spaceFX.place(i,al,ar);
     l+=al;r+=ar;
     if(i!=EVENTBUS){capture.l+=al;capture.r+=ar;}
     auxL+=al*mixer.tracks[i].send;auxR+=ar*mixer.tracks[i].send;
@@ -328,6 +332,7 @@ public:
    float decay=min(.993f,.67f+.276f*space+habitatAudio.tail+.53f*(v[VERBTAIL]-.5f));
    for(int i=0;i<8;i++)fd[i].put(a[i]*decay*.35355339f+(i&4?-.24f:.24f)*(i%2?wet.l:wet.r)+1.e-20f);
    l=(l-input.l)+wet.l*(1-.29f*space)+wetL*space*.89f;r=(r-input.r)+wet.r*(1-.29f*space)+wetR*space*.89f;
+   spaceFX.reflect(l,r);
    float side=(l-r)*.5f*(spread-1);l+=side;r-=side;
    lowL+=cut*(l-lowL);lowR+=cut*(r-lowR);highL+=dc*(lowL-highL);highR+=dc*(lowR-highR);
    float g=v[GAIN]*mute*2.227f;

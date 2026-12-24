@@ -165,7 +165,17 @@ struct Pt {
  static Pt unpack(uint32_t s){return {(s&65535)*dx/65535.f,(s>>16)*dy/65535.f};}
 };
 enum {AUTOMATIC,LOCKED,BROKEN};
+#include "spatial.h"
 struct Model {
+ Spatial spatial;
+ int soundFor(int i,Orbit o)const{
+  if(o.source<CHANNELS)return o.source;
+  int t=target(i),b=busFor(t);
+  if(b>=0)return b;
+  if(t>=TREAD)return MANUAL;
+  if((t>=TGRAIN&&t<=TCRISP)||(t>=TFREEZE&&t<TREAD))return index(fBus(i));
+  return i%CHANNELS;
+ }
  std::atomic<bool> pedal{false},down[128]{};
  std::atomic<uint64_t> strike[2]{{0},{0}};
  std::atomic<float> keyDial[3]{{.1f},{.5f},{.85f}};
@@ -231,6 +241,7 @@ struct Model {
  void setPoint(int i,Pt v){p[xy(i,0)]=unit(v.x/dx);p[xy(i,1)]=unit(v.y/dy);visible[i]=v.pack();}
  void clearTape(){writing=false;loop=false;frames=0;recordMask=0;playhead=0;}
  void defaults(){
+  spatial.reset();
   clearTape();p[NETWORK]=1;p[RADIUS]=.405f;p[MUTATION]=.34f;p[FLOW]=.41f;p[GROW]=1;
   for(auto& q:policy)q=0;
   for(int i=0;i<N;i++){
@@ -251,6 +262,7 @@ struct Model {
   for(int i=0;i<N;i++)if(!used(i)){
    assign(i,used(source)?target(source):i,used(source)?index(fBus(source)):0);
    for(int f=ENERGY;f<=VELOCITY;f++)p[slot(i,f)]=used(source)?p[slot(source,f)].load():(f==ENERGY?.64f:.52f);
+   spatial.node[i]=Orbit::initial(i).pack();
    setPoint(i,v);p[slot(i,USED)]=1;return i;
   }return -1;
  }
