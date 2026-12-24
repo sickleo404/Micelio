@@ -74,7 +74,7 @@ int main(int argc,char** argv){
  d->synth.prepare(48000);d->alive=true;m.p[RUN]=1;m.p[GROW]=1;
  float l[480],r[480];auto run=[&](int ticks){while(ticks--){d->synth.process(l,r,480,true);ui.garden.update(m,.01f);}};
  if(argc>1&&!strcmp(argv[1],"field")){
-  run(120);screen();click(300,603);screen(L"Campioni.png");assert(ui.page==7);
+  run(120);screen();click(300,603);screen(L"Samples.png");assert(ui.page==7);
   for(int t=TREAD;t<DEST;t++){
    ui.insert(t);assert(m.target(ui.selected)==t);screen();
    click(905,521);screen();assert(ui.page==7);
@@ -87,14 +87,14 @@ int main(int argc,char** argv){
   assert(m.bioNote>=0&&m.liveInput&&ui.bio.log.size()==2);
   ui.bio.capture(false);assert(ui.bio.log.size()==4);ui.bio.disconnect(m);
   ui.bio.log.clear();m.trace(nullptr,0);
-  FILE* csv=fopen("../../dist/Esempio.csv","rb");assert(csv);
+  FILE* csv=fopen("../../dist/Example.csv","rb");assert(csv);
   auto values=readTrace(csv);fclose(csv);assert(!values.empty());
   m.trace(values.data(),int(values.size()));m.p[BIO_CSV]=1;
   for(int i=0;i<192;i++)ui.bio.measure(m,values[i*values.size()/192],GetTickCount64(),false);
   screen(L"Biodata.png");assert(!m.liveInput);
   click(991,465);screen();assert(ui.page==9);
   click(1050,228);screen();assert(m.index(TUNE_DIV)>7);
-  click(1075,337);screen(L"Accordatura.png");assert(m.p[TUNE_CENT]>.5f);
+  click(1075,337);screen(L"Tuning.png");assert(m.p[TUNE_CENT]>.5f);
   click(1033,156);screen();assert(m.index(TUNE_DIV)==7&&m.p[TUNE_CENT]==.5f);
   ui.drawFrame();ui.page=8;ui.drawFrame();ui.page=7;ui.drawFrame();
   puts("PASS field controls, routing, serial parser, MIDI capture, CSV graph, tuning");return 0;
@@ -115,9 +115,9 @@ int main(int argc,char** argv){
   click(748,283);screen(L"Freeze.png");
   click(877,240+5*43);run(45);screen(L"Resonator.png");
   assert(m.index(lab(PADBUS,RESONATOR))&&ui.labPick[PADBUS]==RESONATOR);
-  click(1050,160);run(15);screen(L"Nodo.png");
+  click(1050,160);run(15);screen(L"Node.png");
   assert(ui.page==0&&m.target(ui.selected)==TRESONATOR&&m.index(fBus(ui.selected))==PADBUS);
-  click(1030,518);screen(L"VoceLab.png");assert(ui.page==6&&ui.channel==PADBUS);
+  click(1030,518);screen(L"VoiceLab.png");assert(ui.page==6&&ui.channel==PADBUS);
   auto state=m.save();m.p[chain(PADBUS)]=0;m.remove(ui.selected);
   assert(m.restore(state,sizeof state)&&m.target(ui.selected)==TRESONATOR&&m.index(chain(PADBUS))>0);
   run(150);assert(m.frozen[PADBUS]==2);
@@ -127,9 +127,9 @@ int main(int argc,char** argv){
   ui.dice.random.a=32177;
   run(120);screen(L"Initial.png");
   assert(ui.hit(187,112).id==DICE&&ui.hit(260,112).id==-1);
-  auto original=m.save();click(187,112);run(80);screen(L"Casuale.png");
+  auto original=m.save();click(187,112);run(80);screen(L"Random.png");
   assert(m.running&&m.index(RUN)&&m.p[ECO]!=original.data[ECO]&&ui.hit(260,112).id==DICEBACK);
-  auto a=m.save();click(205,113);run(90);screen(L"Successivo.png");
+  auto a=m.save();click(205,113);run(90);screen(L"Next.png");
   assert(m.p[ECO]!=a.data[ECO]&&(m.p[SCALE]!=a.data[SCALE]||m.p[MINORSCALE]!=a.data[MINORSCALE]));
   click(269,112);run(10);screen();auto restored=m.save();
   assert(!memcmp(&restored,&a,sizeof a));click(265,110);run(30);screen();
@@ -143,16 +143,16 @@ int main(int argc,char** argv){
  }
  if(argc>1&&!strcmp(argv[1],"studio")){
   showcase(m,false);ui.follow(7);ui.page=4;
-  run(365);screen(L"Licheni.png");ui.page=2;ui.channel=LEADBUS;screen(L"Grani.png");
-  ui.page=0;ui.follow(6);screen(L"LicheniNodo.png");return 0;
+  run(365);screen(L"Lichens.png");ui.page=2;ui.channel=LEADBUS;screen(L"Grains.png");
+  ui.page=0;ui.follow(6);screen(L"LichensNode.png");return 0;
  }
- run(240);screen(L"Radici.png");
+ run(240);screen(L"Roots.png");
  if(argc>1&&strcmp(argv[1],"gallery")==0){
   assert(display(AMOUNT,m.p[AMOUNT])==L"88%");
   auto state=m.save();m.policy[edge(2,3)]=LOCKED;m.recipe(2,1);
   for(int j=0;j<COUNT_ECO;j++){
    click(788+217*(j%2),180+80*(j/2));assert(m.index(ECO)==j);
-   run(85);screen((L"Eco"+num(j)+L".png").c_str());
+   run(85);screen((L"Echo"+num(j)+L".png").c_str());
    assert(m.policy[edge(2,3)]==LOCKED&&m.index(fx(2,ENABLED)));
   }
   click(548,41);assert(!m.index(ECO));click(289,41);assert(m.index(ECO)==7);
@@ -193,25 +193,25 @@ int main(int argc,char** argv){
  run(5);ui.press(int(ui.garden.q[3].x),int(ui.garden.q[3].y));assert(ui.selected==3&&!ui.moving);
  for(int j=0;j<160;j++){ui.move(450-j,224+int(30*sinf(j*.07f)));run(1);}
  ReleaseCapture();run(15);screen();click(209,528);assert(!m.writing&&m.loop&&m.frames>10);
- run(55);screen(L"Gesti.png");
+ run(55);screen(L"Gestures.png");
  auto st=m.save();assert(m.restore(st,sizeof st));
  ui.channel=LEADBUS;click(1017,114);screen();assert(ui.page==2);click(744,220);assert(m.index(fx(2,ENABLED)));
- run(100);screen(L"Filtri.png");click(869,107);screen(L"Sintesi.png");assert(ui.page==1);
- click(998,278);screen(L"Generazione.png");assert(ui.synFold==2);
+ run(100);screen(L"Filters.png");click(869,107);screen(L"Synth.png");assert(ui.page==1);
+ click(998,278);screen(L"Generation.png");assert(ui.synFold==2);
  click(938,112);screen();assert(ui.page==4);
  ui.channel=DRUMS;screen();click(720,212);assert(m.index(ch(DRUMS,POWER)));
  click(843,211);assert(m.index(ch(DRUMS,MUTED)));click(843,211);
  click(955,211);assert(m.index(ch(DRUMS,SOLO)));click(955,211);
- click(1090,263);assert(m.p[ch(DRUMS,ROUTE)]>.82f);screen(L"Batteria.png");
- click(962,307);screen(L"Cicli.png");assert(ui.mixFold==2);click(768,469);assert(m.index(ch(DRUMS,LOOP_AUDIO)));
+ click(1090,263);assert(m.p[ch(DRUMS,ROUTE)]>.82f);screen(L"Drums.png");
+ click(962,307);screen(L"Cycles.png");assert(ui.mixFold==2);click(768,469);assert(m.index(ch(DRUMS,LOOP_AUDIO)));
  click(962,307);screen();assert(!ui.mixFold);click(734,307);screen();assert(ui.mixFold==1);
  click(1030,165);assert(ui.page==0&&m.target(ui.selected)==TDRUMS);
  screen();click(752,513);assert(ui.page==4&&ui.channel==DRUMS);
  ui.channel=ARP;screen(L"Mixer.png");click(1051,109);assert(ui.page==5);
  ui.fxIndex=2;screen(L"FX.png");click(1030,167);
- assert(ui.page==0&&m.target(ui.selected)==TSHIM);screen(L"Snodo.png");
+ assert(ui.page==0&&m.target(ui.selected)==TSHIM);screen(L"Junction.png");
  click(793,514);assert(ui.page==5&&ui.fxIndex==2);
- ui.channel=BELL;ui.insert(TCRISP);int id=ui.selected;screen(L"Voce.png");
+ ui.channel=BELL;ui.insert(TCRISP);int id=ui.selected;screen(L"Voice.png");
  assert(m.index(fBus(id))==BELL&&m.index(fx(BELL,ENABLED)));
  ui.channel=NATUREBUS;click(1054,515);assert(ui.page==2&&ui.channel==BELL);
  ui.channel=TEXTURE;ui.assign(TGRAIN);assert(m.index(fBus(id))==TEXTURE);
@@ -222,7 +222,7 @@ int main(int argc,char** argv){
  for(int k=0;k<2;k++){
   d->legacy=k;assert(d->init());FILE* f=fopen("app.wav","wb");assert(f&&d->rec.start(f,d->format.rate));
   Sleep(1150);d->rec.stop();d->closeDevice();
-  printf("Driver %s, WAV %u bytes, buffer vuoti %u\n",d->usingWave?"WaveOut":"WASAPI",d->rec.size,d->underruns.load());assert(!d->rec.failed&&d->rec.size>0);
+  printf("Driver %s, WAV %u bytes, empty buffers %u\n",d->usingWave?"WaveOut":"WASAPI",d->rec.size,d->underruns.load());assert(!d->rec.failed&&d->rec.size>0);
  }
  puts("UI OK");return 0;
 }

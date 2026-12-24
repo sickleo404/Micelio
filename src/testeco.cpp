@@ -3,7 +3,7 @@
 #include <array>
 using namespace mc;
 static void checkOld(){
- Model m;Model::State st{};FILE* f=fopen("dist/Rugiada.micelio","rb");assert(f);
+ Model m;Model::State st{};FILE* f=fopen("dist/Dew.micelio","rb");assert(f);
  int bytes=int(fread(&st,1,sizeof st,f));fclose(f);
  assert(bytes==77308&&st.tag==0x3543494du&&m.restore(st,bytes));
  assert(m.count()==6&&m.p[AMOUNT]==0&&m.p[ECO]==0&&m.frames==400&&m.recordMask==8&&m.loop);

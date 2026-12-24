@@ -1,0 +1,133 @@
+Micelio 4.0.1 — User guide
+
+Micelio is a generative ambient synthesizer for Windows x64, available as a portable app and a VST3 instrument. You play it by moving nodes on a living network. A single gesture can change the pulse of a bass line, stretch a delay or scan through a field recording. Leave the network growing to hear the sound evolve on its own.
+
+Download the Windows app (https://github.com/sickleo404/Micelio/releases/download/v4.0.1/Micelio-4.0.1-Windows.zip) · App and VST3 (https://github.com/sickleo404/Micelio/releases/download/v4.0.1/Micelio-4.0.1-Windows-VST3.zip) · All releases and checksums (https://github.com/sickleo404/Micelio/releases)
+
+
+
+Your first minute
+
+1. Extract the entire ZIP to a writable folder. Open Micelio.exe, start with a low volume and press Start. You can play without a sensor, MIDI controller or sample.
+2. Open Habitats, select Water and raise Intensity. Move Delay slowly in each direction and listen for changes in the echoes.
+3. Bring it close to Space. Watch the link form and follow the pulses between the two nodes. Right-click the link to lock it, then separate the nodes.
+4. Under Gestures, press Record, move one node, then press End gesture. Enable Loop. You can still play the other nodes by hand.
+5. Choose File → Save preset to keep your setup. Use REC in the top bar to record audio instead.
+
+Try File → Open preset. In Dew, a 16-second gesture moves the delay. In Lichens, node 7 changes the melody's grains. Tide combines waves, drums and reverse playback. The Random folder contains four more examples.
+
+Playing the roots
+
+Click a node to open its controls. Its position controls two values. Move horizontally to change X and vertically to change Y. Use + Node to add a destination, or duplicate, reassign or delete a selected node. The network holds up to ten nodes.
+
+- Net ON enables network modulation. Toggle it to hear the underlying sound.
+- Radius sets the distance at which roots connect. A dashed circle shows the reach while you drag. Right-click a link to lock it, block it or return to automatic linking by distance.
+- Growth lets nodes drift. Turn it off to hold the layout steady. Growth rate sets the pace and Mutation varies the movement.
+- Energy controls pulse strength. Pulse speed sets how quickly impulses travel.
+- Random generates a different setup across the sound and network while keeping Lab settings. The adjacent undo arrow recalls up to eight previous setups. Save a favorite before closing the window.
+
+Eight habitats
+
+Select a base sound and a habitat. Intensity blends in the habitat. Character controls how strongly its distinctive instruments shape the sound.
+
+| Habitat | What to listen for |
+| Forest Floor | Warm strings and plucked wood |
+| Night Forest | Paired beats and distant flute calls |
+| Cave | Deep gongs with long resonances |
+| Water | Sliding bass and cascading drops |
+| Spores | Soft plucks and suspended grains |
+| Decay | Reeds and chords gradually losing definition over about 65 seconds. Stop and restart to repeat the process |
+| Bioluminescence | Glassy arpeggios and bright bells |
+| Abyss | Continuous sub-bass and distant calls |
+
+Synth and generation
+
+Choose a root and a scale shared by the pitched voices. Try major or minor pentatonic, Dorian, Hirajoshi, Lydian, fifths or natural minor. Keep the harmony fixed or select one of three progressions. Set the chord length between 8 and 90 seconds.
+
+Use Density for activity, Brightness for tone, Space for ambience, Motion for modulation and Tension for harmonic color. Open Generation to adjust BPM, global fade-in, random walk and the slow LFO period from 10 to 240 seconds. Seed → New varies the generator's choices while keeping your settings. Live input, gestures and DAW timing can affect the result.
+
+Mixer and eleven voices
+
+Select a voice and expand its controls. Switch it on or off, set volume, pan and FX send, or use Mute and Solo to compare parts.
+
+| Voice | Controls and sources |
+| Drone | Root, fifth, detuning and tone |
+| Sub / bass | Octave, note duration and rarity |
+| Pad | Chord voicing, attack, release and brightness |
+| Melody | Range, density, rests and repeating motifs |
+| Arpeggio | Pattern, speed and sequence length |
+| Bells | Rarity, decay and random pan |
+| Texture | Noise, vinyl, tape and grains |
+| Nature | Rain, wind, sea, birds and fire |
+| FX events | Swells, risers and reversed sounds with probability and minimum interval |
+| Drums | Kick, rim and shaker with swing and humanization |
+| Manual notes | On-screen keys, A–L, VST3 MIDI notes, WAV samples and Biodata events |
+
+For Euclidean rhythms, set the number of steps and pulses, then reduce probability to skip some hits. Cycle and motion shapes the individual entrances, fades and modulation. Try periods of 17, 23 and 31 seconds on three voices to make their overlap change. Audio loop captures a cycle before filtering. The captured audio is rebuilt on playback.
+
+Filters, Lab and shared FX
+
+Each voice passes through Filters → Lab → Mixer. Select a voice from the Filters menu. A dot marks active processing. Adjust grain duration, density and scatter, lower bit depth, add dither and use Crisp to define edges. Bring the original back with Mix.
+
+In Lab, choose a voice and drag effects to change their order. Each voice has its own chain.
+
+| Effect | What it does |
+| Granular Freeze | Holds a fragment as overlapping grains. Use New fragment to capture again |
+| Tape Decay | Adds wear and dropouts over time |
+| Wow & Flutter | Combines slow and rapid pitch fluctuations |
+| Spectral Blur | Spreads energy across neighboring frequencies |
+| Reverse Delay | Plays echoes backwards |
+| Resonator | Colors the signal with wood, stone, glass or metal resonances |
+| Microloop | Repeats a short fragment with variation on each pass |
+
+Raise FX send in Mixer to feed the shared effects. Adjust reverb, shimmer, delay, chorus, filtering and tape drive in FX. The compressor and limiter act on the stereo master.
+
+Samples
+
+
+
+1. Choose Samples → Import WAV. Use mono or stereo WAV up to 60 seconds and 48 MiB, from 8 to 192 kHz. Supported encodings are 8-, 16-, 24- and 32-bit PCM and 32-bit float.
+2. Enable the sample and press Start. Solo Manual notes in Mixer to hear the sample in isolation. Set the playback direction and grain probability.
+3. Select Keys only to trigger grains with A–L, Biodata or VST3 MIDI. MIDI note 60 plays at the original rate.
+4. Assign a node to one of the following targets and record a slow gesture.
+
+| Target | Horizontal movement | Vertical movement |
+| WAV scan | Read position | Speed from 0 to 4× |
+| WAV grains | Duration from 30 to 1,000 ms | Pitch from −24 to +24 semitones |
+| WAV direction | Forward or reverse | Automatic grain probability |
+
+The imported WAV travels inside the preset. Check that you have permission to share the recording before distributing your preset.
+
+Biodata
+
+Biodata maps changing readings to notes. Watch the trace, adjust Minimum and Maximum to the useful range, then use Sensitivity and Interval to control how often changes trigger events. Intensity adjusts their strength.
+
+- Simulated network provides a signal without hardware.
+- CSV — Open Biodata → Sensor input → CSV data… → Import CSV data…, select Example.csv and press Start. Your own file can be up to 16 MB. Put at least four varying numeric readings in its last column.
+- MIDI CC — Select a port and a controller from 0 to 127. The default is CC 1 on all channels.
+- Serial — Match the baud rate and range, then select the COM port. Use 8N1 with one decimal number per line, such as 0.27 for a 0–1 range.
+
+To drive another synth, choose MIDI output. Set the receiver to channel 1 with a pitch bend range of ±2 semitones. The output is monophonic. Use Record MIDI → End MIDI → Export .mid before closing the window to save a type 0 MIDI file.
+
+Tuning
+
+
+
+Set A4 between 400 and 480 Hz. Choose 5 to 53 equal divisions of the octave (EDO). Scale notes snap to the nearest grid point. Fine-tune individual notes by up to 100 cents in either direction. Start with 12 EDO and A4 at 440 Hz for standard equal temperament.
+
+Saving and recording
+
+- Gestures → Record captures up to 60 seconds of node movements.
+- File → Save preset stores the network, gestures, effects, imported CSV data and WAV in a .micelio file. Keep a backup when resaving older files.
+- REC records the stereo mix to a 24-bit WAV in the standalone app. Stop recording before closing.
+- Record MIDI captures the Biodata note stream separately.
+
+Windows and VST3
+
+Press F11 to toggle full screen or Esc to leave it. If you hear crackles, try Audio → Stable (120 ms), then Extra (240 ms). Reopen the default output after switching devices. WaveOut is available for compatibility.
+
+For the VST3 instrument, close your DAW, copy the entire Micelio.vst3 folder to C:\Program Files\Common Files\VST3 and rescan instruments. Enable DAW to follow the host transport. Keep the editor open for sensors and Windows MIDI output.
+
+Report a problem (https://github.com/sickleo404/Micelio/issues/new/choose)
+
+Compatibility testing uses Wine and a test host. Native Windows, individual DAWs and physical MIDI, USB audio and serial devices need separate testing.

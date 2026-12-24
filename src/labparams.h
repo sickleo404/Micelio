@@ -9,23 +9,23 @@ constexpr int labTarget(int i){return LAB_NODES+i;}
 constexpr int labChannel(int id){return (id-V32)/LAB_WIDTH;}
 constexpr int labEffect(int id){return ((id-V32)%LAB_WIDTH)/L_FIELDS;}
 constexpr int labField(int id){return ((id-V32)%LAB_WIDTH)%L_FIELDS;}
-constexpr const wchar_t* materials[]={L"Legno",L"Pietra",L"Vetro",L"Metallo"};
+constexpr const wchar_t* materials[]={L"Wood",L"Stone",L"Glass",L"Metal"};
 struct LabSpec {
  const wchar_t* labels[3];
  float mix,a,b,c;
 };
 constexpr LabSpec spec[]={
- {{L"Grano",L"Dispersione",L"Deriva"},.82f,.46f,.58f,.26f},
- {{L"Tempo",L"Usura",L"Perdite"},.64f,.30f,.78f,.36f},
- {{L"Velocità",L"Wow",L"Flutter"},.75f,.36f,.25f,.19f},
- {{L"Memoria",L"Diffusione",L"Fase"},.64f,.38f,.46f,.68f},
- {{L"Durata",L"Feedback",L"Smorzamento"},.43f,.52f,.50f,.46f},
- {{L"Frequenza",L"Rilascio",L"Materiale"},.44f,.38f,.50f,0},
- {{L"Durata",L"Mutazione",L"Ricambio"},.68f,.40f,.42f,.27f}
+ {{L"Grain",L"Scatter",L"Drift"},.82f,.46f,.58f,.26f},
+ {{L"Tempo",L"Wear",L"Dropouts"},.64f,.30f,.78f,.36f},
+ {{L"Speed",L"Wow",L"Flutter"},.75f,.36f,.25f,.19f},
+ {{L"Memory",L"Diffusion",L"Phase"},.64f,.38f,.46f,.68f},
+ {{L"Duration",L"Feedback",L"Damping"},.43f,.52f,.50f,.46f},
+ {{L"Frequency",L"Release",L"Material"},.44f,.38f,.50f,0},
+ {{L"Duration",L"Mutation",L"Refresh"},.68f,.40f,.42f,.27f}
 };
 static_assert(LAB_COUNT==TREAD-TFREEZE&&sizeof(spec)/sizeof(*spec)==LAB_COUNT);
 inline const wchar_t* labLabel(int e,int f){
- return f==L_ON?L"Attivo":f==L_MIX?L"Mix":spec[e].labels[f-L_A];
+ return f==L_ON?L"On":f==L_MIX?L"Mix":spec[e].labels[f-L_A];
 }
 inline float labDefault(int e,int f){
  const auto& d=spec[e];const float vals[]={0,d.mix,d.a,d.b,d.c};return vals[f];

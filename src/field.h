@@ -3,8 +3,8 @@
 enum { FIELD_ON=V35, FIELD_POS, FIELD_SPEED, FIELD_GRAIN, FIELD_PITCH, FIELD_REV, FIELD_ODDS, FIELD_VOL, FIELD_AUTO,
  BIO_SENS,BIO_GAP,BIO_LOW,BIO_HIGH,BIO_LEVEL,BIO_CC,BIO_CSV, TUNE_A,TUNE_DIV,TUNE_CENT,FIELD_NODES=TUNE_CENT+12,NP=FIELD_NODES+N };
 constexpr int fieldNode(int i){return FIELD_NODES+i;}
-constexpr const wchar_t* fieldNames[]={L"Campione attivo",L"Posizione",L"Velocità",L"Grano",L"Intonazione",L"Inverso",L"Probabilità",L"Volume WAV",L"Automatico",
- L"Sensibilità",L"Intervallo",L"Minimo",L"Massimo",L"Intensità",L"Controller MIDI",L"CSV Biodata",L"La4",L"Divisioni ottava"};
+constexpr const wchar_t* fieldNames[]={L"Sample enabled",L"Position",L"Speed",L"Grain",L"Pitch",L"Reverse",L"Probability",L"WAV volume",L"Auto",
+ L"Sensitivity",L"Interval",L"Minimum",L"Maximum",L"Intensity",L"MIDI controller",L"Biodata CSV",L"A4",L"Octave divisions"};
 constexpr float initialField[]={0,0,.5f,.45f,.5f,0,1,.65f,1,.75f,.2f,0,1,.72f,1.f/127,0,.5f,7.f/48};
 constexpr float fieldSpeed(float v){return 4*v*v;}
 constexpr float fieldMs(float v){return 30+970*v*v;}

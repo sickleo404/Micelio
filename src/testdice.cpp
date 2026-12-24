@@ -38,7 +38,7 @@ static void properties(){
 }
 static void history(){
  Model m;PresetDice dice(0);assert(!dice.back(m));
- FILE* f=fopen("dist/Rugiada.micelio","rb");assert(f);Model::State st{};
+ FILE* f=fopen("dist/Dew.micelio","rb");assert(f);Model::State st{};
  int bytes=int(fread(&st,1,sizeof st,f));fclose(f);assert(m.restore(st,bytes));
  const float data[]={0,.12f,.25f,.99f,.8f};m.trace(data,5);
  auto before=m.save();m.writing=true;assert(!dice.generate(m));m.writing=false;
@@ -55,13 +55,13 @@ static void history(){
 }
 static void render(int sr,bool demo){
  Model m;Engine engine(m);engine.prepare(sr);PresetDice dice(32177);
- FILE* out=demo?fopen("build/casuale.raw","wb"):nullptr;if(demo)assert(out);
+ FILE* out=demo?fopen("build/random.raw","wb"):nullptr;if(demo)assert(out);
  float l[960],r[960],stereo[1920],peak=0,jump=0,previous[2]{};
  for(int n=0;n<(demo?4:48);n++){
   int old=m.index(SEED);assert(dice.generate(m)&&m.index(SEED)!=old);
   if(demo){
    printf("Scene %d eco %d seed %d bpm %d\n",n+1,m.index(ECO),m.index(SEED)+1,m.index(BPM)+40);
-   auto state=m.save();std::string path="build/Casuale-"+std::to_string(n+1)+".micelio";
+   auto state=m.save();std::string path="build/Random-"+std::to_string(n+1)+".micelio";
    auto f=fopen(path.c_str(),"wb");assert(f&&fwrite(&state,sizeof state,1,f)==1);fclose(f);
   }
   int blocks=demo?1200:(n<16?4:19);double sq=0;

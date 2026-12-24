@@ -165,7 +165,7 @@ public:
   if(steps[i]&&i!=SEED){
    for(int j=0;j<=steps[i];j++)if(mc::display(i,float(j)/steps[i])==str){v=double(j)/steps[i];return kResultOk;}
   }
-  if(i>=MIX&&i<VOLUMES&&(i-MIX)%CFIELDS==CPAN&&str==L"Centro"){v=.5;return kResultOk;}
+  if(i>=MIX&&i<VOLUMES&&(i-MIX)%CFIELDS==CPAN&&str==L"Center"){v=.5;return kResultOk;}
   wchar_t* end=nullptr;double x=wcstod(str.c_str(),&end);
   if(end==str.c_str()||!std::isfinite(x))return kResultFalse;
   if(i>=V32&&i<LAB_NODES&&labField(i)==L_A){
@@ -183,7 +183,7 @@ public:
   else if(i==THRESH)x=(x+42)/36.;
   else if(i==LFOSEC||i==GAP||i==PROGTIME||i==FADE||i==SWELLTIME||i==RING||(i>=MIX&&i<VOLUMES&&(i-MIX)%CFIELDS==CYCLE))
    x=(x-mappedSeconds(i,0))/(mappedSeconds(i,1)-mappedSeconds(i,0));
-  else if(i>=MIX&&i<VOLUMES&&(i-MIX)%CFIELDS==CPAN)x=.5+(str.find(L" S")!=wstring::npos?-1:1)*x/200;
+  else if(i>=MIX&&i<VOLUMES&&(i-MIX)%CFIELDS==CPAN)x=.5+(str.find(L" L")!=wstring::npos?-1:1)*x/200;
   else if(fxParam(i)&&fxField(i)==LENGTH)x=std::sqrt(std::max(0.,(x-12)/208));
   else x/=steps[i]?steps[i]:100;
   v=std::clamp(x,0.,1.);return kResultOk;
@@ -217,7 +217,7 @@ public:
  }
  tresult getClassInfo2(int32 i,PClassInfo2* info)override{
   if(i||!info)return kInvalidArgument;
-  *info=PClassInfo2(cid,PClassInfo::kManyInstances,kVstAudioEffectClass,"Micelio",0,"Instrument|Synth","Micelio","4.0.0",kVstVersionString);return kResultOk;
+  *info=PClassInfo2(cid,PClassInfo::kManyInstances,kVstAudioEffectClass,"Micelio",0,"Instrument|Synth","Micelio","4.0.1",kVstVersionString);return kResultOk;
  }
  tresult createInstance(FIDString cls,FIDString iid,void** out)override{
   if(!out||!cls||!iid)return kInvalidArgument;*out=nullptr;if(memcmp(cls,cid,16))return kNoInterface;
@@ -227,6 +227,6 @@ public:
 extern "C" {
 BOOL WINAPI DllMain(HINSTANCE dll,DWORD reason,LPVOID){if(reason==DLL_PROCESS_ATTACH)mc::module=dll;return TRUE;}
 __declspec(dllexport) bool InitDll(){return true;}
-__declspec(dllexport) bool ExitDll(){UnregisterClassW(L"MicelioSynthUI40",mc::module);return true;}
+__declspec(dllexport) bool ExitDll(){UnregisterClassW(L"MicelioSynthUI401",mc::module);return true;}
 __declspec(dllexport) IPluginFactory* GetPluginFactory(){return new Factory;}
 }

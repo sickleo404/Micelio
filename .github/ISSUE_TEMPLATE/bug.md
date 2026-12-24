@@ -1,18 +1,14 @@
 ---
-name: Segnala un problema
-about: Descrivi un comportamento inatteso di Micelio
-title: "[Bug] "
+name: Bug report
+about: Report a reproducible problem with Micelio
+title: ''
+labels: bug
 ---
+## Setup
+Micelio version, Windows version, standalone or VST3, DAW and version, audio device, sample rate and buffer setting.
 
-## Ambiente
-Versione Micelio, versione Windows, EXE o plugin, DAW, interfaccia audio, frequenza di campionamento e buffer.
-
-## Come riprodurlo
+## Steps to reproduce
 1.
-2.
-3.
 
-## Risultato atteso e risultato osservato
-
-## Eventuali messaggi di errore
-Rimuovi nomi personali e percorsi privati. Un preset può includere l’intero WAV e i dati CSV.
+## Expected and actual behavior
+Include error messages and relevant preset settings. Remove private paths, recordings and sensor data before posting.

@@ -119,12 +119,12 @@ struct Desktop:Host {
  void record(HWND h) override{
   if(recording()){
    rec.stop();
-   if(rec.failed){MessageBoxW(h,L"Scrittura interrotta. Controlla il WAV e lo spazio disponibile.",L"Micelio",MB_ICONWARNING);rec.failed=false;}
+   if(rec.failed){MessageBoxW(h,L"Writing stopped. Check the WAV file and free disk space.",L"Micelio",MB_ICONWARNING);rec.failed=false;}
    return;
   }
-  if(!alive){MessageBoxW(h,L"Riapri l'uscita dal menu Audio.",L"Micelio",MB_ICONWARNING);return;}
+  if(!alive){MessageBoxW(h,L"Reopen the output from the Audio menu.",L"Micelio",MB_ICONWARNING);return;}
   wchar_t file[pathCapacity]=L"Micelio.wav";if(!choose(h,file,true,true))return;
-  if(!rec.start(openDisk(file,L"wb"),format.rate))MessageBoxW(h,L"Impossibile creare il file WAV.",L"Micelio",MB_ICONWARNING);
+  if(!rec.start(openDisk(file,L"wb"),format.rate))MessageBoxW(h,L"Cannot create the WAV file.",L"Micelio",MB_ICONWARNING);
  }
  void fill(BYTE* dest,unsigned count){
   float l[block],r[block];BYTE wav[block*6];
@@ -199,20 +199,20 @@ struct Desktop:Host {
  }
  void audioMenu(HWND h)override{
   HMENU menu=CreatePopupMenu();
-  wstring line=alive?wstring(usingWave?L"WaveOut":L"WASAPI")+L"   ·   "+num(format.rate)+L" Hz   ·   "+num(actual)+L" ms":L"Uscita non disponibile";
+  wstring line=alive?wstring(usingWave?L"WaveOut":L"WASAPI")+L"   ·   "+num(format.rate)+L" Hz   ·   "+num(actual)+L" ms":L"Output unavailable";
   AppendMenuW(menu,MF_GRAYED,0,line.c_str());
-  AppendMenuW(menu,MF_GRAYED,0,(L"Buffer vuoti rilevati   "+num(underruns.load())).c_str());AppendMenuW(menu,MF_SEPARATOR,0,nullptr);
-  const unsigned options[]={50,120,240};const wchar_t* labels[]={L"Rapido   50 ms",L"Stabile   120 ms",L"Extra   240 ms"};
+  AppendMenuW(menu,MF_GRAYED,0,(L"Buffer underruns   "+num(underruns.load())).c_str());AppendMenuW(menu,MF_SEPARATOR,0,nullptr);
+  const unsigned options[]={50,120,240};const wchar_t* labels[]={L"Fast   50 ms",L"Stable   120 ms",L"Extra   240 ms"};
   for(int i=0;i<3;i++)AppendMenuW(menu,MF_STRING|(latency==options[i]?MF_CHECKED:0),i+1,labels[i]);
   AppendMenuW(menu,MF_SEPARATOR,0,nullptr);
-  AppendMenuW(menu,MF_STRING|(legacy?MF_CHECKED:0),4,L"Compatibilità WaveOut");
-  AppendMenuW(menu,MF_STRING,5,L"Riapri uscita predefinita");
+  AppendMenuW(menu,MF_STRING|(legacy?MF_CHECKED:0),4,L"WaveOut compatibility");
+  AppendMenuW(menu,MF_STRING,5,L"Reopen default output");
   RECT r{};GetClientRect(h,&r);UI::Viewport view;view.fit(r.right,r.bottom);POINT pt=view.device(792,67);ClientToScreen(h,&pt);
   int result=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_NONOTIFY,pt.x,pt.y,0,h,nullptr);
   DestroyMenu(menu);if(!result)return;
-  if(recording()){MessageBoxW(h,L"Termina prima la registrazione con REC.",L"Micelio",MB_ICONINFORMATION);return;}
+  if(recording()){MessageBoxW(h,L"Stop recording with REC first.",L"Micelio",MB_ICONINFORMATION);return;}
   closeDevice();if(result<=3)latency=options[result-1];if(result==4)legacy=!legacy;
-  if(!init())MessageBoxW(h,L"Controlla l'uscita predefinita di Windows e scegli Riapri uscita predefinita.",L"Micelio",MB_ICONWARNING);
+  if(!init())MessageBoxW(h,L"Check the default Windows output and select Reopen default output.",L"Micelio",MB_ICONWARNING);
  }
  ~Desktop(){closeDevice();if(ready)CloseHandle(ready);if(cancel)CloseHandle(cancel);}
 };

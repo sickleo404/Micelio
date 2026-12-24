@@ -31,28 +31,28 @@ enum {GROW=OLD,MUTATION,FLOW,EXTRA,SLOTS=EXTRA+10,V25=SLOTS+N*4,ECO=V25,AMOUNT,V
 #include "parameters.h"
 #include "field.h"
 enum Habitat {FLOOR,NIGHT,CAVE,WATER,CLOUD,DECAY,GLOW,DEEP,COUNT_ECO};
-constexpr const wchar_t* habitat[]={L"Sottobosco",L"Foresta notturna",L"Caverna",L"Acqua",L"Spore",L"Decomposizione",L"Bioluminescenza",L"Abisso"};
+constexpr const wchar_t* habitat[]={L"Forest Floor",L"Night Forest",L"Cave",L"Water",L"Spores",L"Decay",L"Bioluminescence",L"Abyss"};
 constexpr const wchar_t* character[]={
- L"Archi caldi e pizzicati di legno",
- L"Doppi battiti e richiami di flauto",
- L"Gong profondi e risonanze di pietra",
- L"Basso scivolato e gocce a cascata",
- L"Pizzicati leggeri e grani sospesi",
- L"Ance instabili e nastro che si consuma",
- L"Arpeggi di vetro e campane luminose",
- L"Sub-basso continuo e canti lontani"};
+ L"Warm strings and plucked wood",
+ L"Paired beats and flute calls",
+ L"Deep gongs and stone resonance",
+ L"Sliding bass and cascading drops",
+ L"Soft plucks and suspended grains",
+ L"Unsteady reeds and worn tape",
+ L"Glass arpeggios and bright bells",
+ L"Continuous sub-bass and distant calls"};
 enum {USED,TARGET,ENERGY,VELOCITY};
 constexpr int xy(int i,int axis){return i<5?XY+2*i+axis:EXTRA+2*(i-5)+axis;}
 
 constexpr int slot(int i,int f){return SLOTS+4*i+f;}
 constexpr int edge(int i,int j){return (i<j?i:j)*N+(i<j?j:i);}
 constexpr int NS=7,NPRE=7;
-constexpr const wchar_t* presets[]={L"Muschio",L"Luce tra i pini",L"Micelio lunare",L"Dopo la pioggia",L"Amanita",L"Grotte di quarzo",L"Radici profonde"};
-constexpr const wchar_t* keys[]={L"Do",L"Do#",L"Re",L"Re#",L"Mi",L"Fa",L"Fa#",L"Sol",L"Sol#",L"La",L"La#",L"Si"};
-constexpr const wchar_t* scales[]={L"Pentatonica min.",L"Pentatonica mag.",L"Dorica",L"Hirajoshi",L"Lidia",L"Quinte",L"Minore naturale"};
-constexpr const wchar_t* names[]={buses[0],buses[1],buses[2],buses[3],L"Densità",L"Deriva",L"Eco",L"Spazio",L"Volume",L"Tonica",L"Scala",L"Seme",L"Avvia",L"Segui DAW",L"Bypass",L"Rete",L"Raggio"};
-constexpr const wchar_t* fields[]={L"Filtro",L"Grani",L"Durata",L"Densità",L"Dispersione",L"Bit",L"Dither",L"Crisp",L"Mix"};
-constexpr const wchar_t* recipes[]={L"Brina",L"Frammenti",L"Cristallo",L"Ripristina voce"};
+constexpr const wchar_t* presets[]={L"Moss",L"Pine Light",L"Moonlit Micelio",L"After the Rain",L"Fly Agaric",L"Quartz Caves",L"Deep Roots"};
+constexpr const wchar_t* keys[]={L"C",L"C#",L"D",L"D#",L"E",L"F",L"F#",L"G",L"G#",L"A",L"A#",L"B"};
+constexpr const wchar_t* scales[]={L"Minor pentatonic",L"Major pentatonic",L"Dorian",L"Hirajoshi",L"Lydian",L"Fifths",L"Natural minor"};
+constexpr const wchar_t* names[]={buses[0],buses[1],buses[2],buses[3],L"Density",L"Drift",L"Echo",L"Space",L"Volume",L"Root",L"Scale",L"Seed",L"Start",L"Follow DAW",L"Bypass",L"Network",L"Radius"};
+constexpr const wchar_t* fields[]={L"Filter",L"Grains",L"Duration",L"Density",L"Scatter",L"Bit",L"Dither",L"Crisp",L"Mix"};
+constexpr const wchar_t* recipes[]={L"Frost",L"Fragments",L"Crystal",L"Reset voice"};
 constexpr float textures[][STRIDE]={{1,.82f,.42f,.58f,.57f,.50f,.28f,.42f,.72f},{1,.96f,.085f,.24f,.84f,.20f,.57f,.58f,.86f},{1,.26f,.70f,.76f,.41f,.84f,.23f,.84f,.88f}};
 constexpr int modes[NS][8]={{5,0,3,5,7,10},{5,0,2,4,7,9},{7,0,2,3,5,7,9,10},{5,0,2,3,7,8},{7,0,2,4,6,7,9,11},{2,0,7},{7,0,2,3,5,7,8,10}};
 inline int degree(int s,int d){int n=modes[s][0];return 12*((d+n*16)/n-16)+modes[s][1+(d+n*16)%n];}
@@ -89,30 +89,30 @@ constexpr auto steps=[](){
 inline wstring num(int n){return std::to_wstring(n);}
 inline wstring dec(float x){wchar_t s[24];swprintf(s,24,L"%.2f",double(x));return s;}
 inline wstring title(int id){
- if(id>=FIELD_NODES)return L"Nodo "+num(id-FIELD_NODES+1)+L" campione";
- if(id>=TUNE_CENT)return wstring(L"Scarto ")+keys[id-TUNE_CENT];
+ if(id>=FIELD_NODES)return L"Node "+num(id-FIELD_NODES+1)+L" sample";
+ if(id>=TUNE_CENT)return wstring(L"Offset ")+keys[id-TUNE_CENT];
  if(id>=V35)return fieldNames[id-V35];
- if(id==ECO)return L"Ecosistema";
- if(id==AMOUNT)return L"Intensità ambiente";
- if(id==IDENTITY)return L"Carattere";
+ if(id==ECO)return L"Habitat";
+ if(id==AMOUNT)return L"Habitat intensity";
+ if(id==IDENTITY)return L"Character";
  if(id<XY)return names[id];
  if(fxParam(id))return wstring(buses[fxChannel(id)])+L" "+fields[fxField(id)];
- if(id>=LAB_NODES)return L"Nodo "+num(id-LAB_NODES+1)+L" laboratorio";
+ if(id>=LAB_NODES)return L"Node "+num(id-LAB_NODES+1)+L" lab";
  if(id>=V32){
   int e=labEffect(id);wstring s=wstring(buses[labChannel(id)])+L" · ";
-  return e==LAB_COUNT?s+L"Ordine Lab":s+dest[TFREEZE+e]+L" "+labLabel(e,labField(id));
+  return e==LAB_COUNT?s+L"Lab order":s+dest[TFREEZE+e]+L" "+labLabel(e,labField(id));
  }
  if(id>=PARAM)return detail[id-PARAM].label;
- if(id>=PFILTER)return L"Nodo "+num(id-PFILTER+1)+L" voce filtro";
- if(id>=EXT)return L"Nodo "+num(id-EXT+1)+L" destinazione estesa";
+ if(id>=PFILTER)return L"Node "+num(id-PFILTER+1)+L" filter channel";
+ if(id>=EXT)return L"Node "+num(id-EXT+1)+L" extended target";
  if(id>=VOLUMES)return wstring(buses[id-VOLUMES+4])+L" Volume";
  if(id>=MIX)return wstring(buses[(id-MIX)/CFIELDS])+L" "+mixerName[(id-MIX)%CFIELDS];
- if(id==GROW)return L"Crescita";
- if(id==MUTATION)return L"Mutazione";
- if(id==FLOW)return L"Passo di crescita";
- constexpr const wchar_t* labels[]={L"Attivo",L"Destinazione",L"Energia",L"Velocità"};
- if(id>=SLOTS)return L"Nodo "+num((id-SLOTS)/4+1)+L" "+labels[(id-SLOTS)%4];
- int i=id<FX?id-XY:id-EXTRA+10;return L"Nodo "+num(i/2+1)+(i%2?L" Y":L" X");
+ if(id==GROW)return L"Growth";
+ if(id==MUTATION)return L"Mutation";
+ if(id==FLOW)return L"Growth rate";
+ constexpr const wchar_t* labels[]={L"On",L"Target",L"Energy",L"Speed"};
+ if(id>=SLOTS)return L"Node "+num((id-SLOTS)/4+1)+L" "+labels[(id-SLOTS)%4];
+ int i=id<FX?id-XY:id-EXTRA+10;return L"Node "+num(i/2+1)+(i%2?L" Y":L" X");
 }
 inline wstring display(int id,float x){
  int n=step(x,steps[id]);
@@ -141,9 +141,9 @@ inline wstring display(int id,float x){
  }
  if(id==BPM)return num(n+40);
  if(id==SEQLEN)return num(n+1);
- if(id==RANGE)return num(3+2*n)+L" gr.";
+ if(id==RANGE)return num(3+2*n)+L" deg.";
  if(id==LFOSEC||id==GAP||id==PROGTIME||id==FADE||id==SWELLTIME||id==RING||(id>=MIX&&id<VOLUMES&&(id-MIX)%CFIELDS==CYCLE))return dec(mappedSeconds(id,x))+L" s";
- if(id>=MIX&&id<VOLUMES&&(id-MIX)%CFIELDS==CPAN)return n==0&&fabsf(x-.5f)<.005f?L"Centro":num(step(fabsf(x*2-1),100))+(x<.5f?L" S":L" D");
+ if(id>=MIX&&id<VOLUMES&&(id-MIX)%CFIELDS==CPAN)return n==0&&fabsf(x-.5f)<.005f?L"Center":num(step(fabsf(x*2-1),100))+(x<.5f?L" L":L" R");
  if(id==CEILING)return dec(-12+11.7f*x)+L" dB";
  if(id==THRESH)return num(-42+step(x,36))+L" dB";
  if(fxParam(id)){

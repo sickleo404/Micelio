@@ -30,13 +30,13 @@ int main(){
 
  assert(u.surface->Save(L"Preview.png",&png,nullptr)==Ok);
  wchar_t cwd[4096];GetCurrentDirectoryW(4096,cwd);wstring dir=wstring(cwd)+L"\\test-"+std::to_wstring(GetTickCount());assert(CreateDirectoryW(dir.c_str(),nullptr));
- for(int i=0;i<7;i++){dir+=L"\\Alberi e radici - àèìòù - testing percorsi lunghi";assert(CreateDirectoryW(diskPath(dir.c_str()).c_str(),nullptr)||GetLastError()==ERROR_ALREADY_EXISTS);}
- auto name=dir+L"\\sintesi.micelio";auto st=m.save();assert(saveState(name.c_str(),st));assert(saveState(name.c_str(),st));assert(readState(name.c_str(),m));
- assert(!saveState((dir+L"\\inesistente\\prova.micelio").c_str(),st));
+ for(int i=0;i<7;i++){dir+=L"\\Trees and roots - àèìòù - long path test";assert(CreateDirectoryW(diskPath(dir.c_str()).c_str(),nullptr)||GetLastError()==ERROR_ALREADY_EXISTS);}
+ auto name=dir+L"\\synth.micelio";auto st=m.save();assert(saveState(name.c_str(),st));assert(saveState(name.c_str(),st));assert(readState(name.c_str(),m));
+ assert(!saveState((dir+L"\\missing\\test.micelio").c_str(),st));
  FILE* f=openDisk(name.c_str(),L"ab");assert(f);fputc(0,f);fclose(f);assert(!readState(name.c_str(),m));
- auto csv=dir+L"\\pioggia.csv";f=openDisk(csv.c_str(),L"wb");assert(f);fprintf(f,"\xef\xbb\xbf" "1\n2\n3\n4\n");fclose(f);
+ auto csv=dir+L"\\rain.csv";f=openDisk(csv.c_str(),L"wb");assert(f);fprintf(f,"\xef\xbb\xbf" "1\n2\n3\n4\n");fclose(f);
  f=openDisk(csv.c_str(),L"rb");assert(f&&readTrace(f).size()==4);fclose(f);
- assert(d->rec.start(openDisk((dir+L"\\pioggia.wav").c_str(),L"wb"),48000));d->rec.stop();assert(!d->rec.failed);
+ assert(d->rec.start(openDisk((dir+L"\\rain.wav").c_str(),L"wb"),48000));d->rec.stop();assert(!d->rec.failed);
  std::vector<unsigned char> data(44+64,128);
  auto put=[&](size_t k,unsigned v,int n=4){for(int i=0;i<n;i++)data[k+i]=v>>(8*i);};
  memcpy(data.data(),"RIFF",4);memcpy(data.data()+8,"WAVEfmt ",8);memcpy(data.data()+36,"data",4);

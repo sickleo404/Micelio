@@ -8,10 +8,10 @@ namespace mc {
 #include "biodata.h"
 inline bool choose(HWND parent,wchar_t (&path)[pathCapacity],bool save,bool wav=false,bool csv=false,bool mid=false){
  OPENFILENAMEW p{sizeof(p)};p.hwndOwner=parent;p.lpstrFile=path;p.nMaxFile=pathCapacity;
- p.lpstrFilter=mid?L"MIDI (*.mid)\0*.mid\0\0":csv?L"Misure (*.csv, *.txt)\0*.csv;*.txt\0\0":wav?L"Audio WAV (*.wav)\0*.wav\0\0":L"Suono di Micelio\0*.micelio\0\0";
+ p.lpstrFilter=mid?L"MIDI (*.mid)\0*.mid\0\0":csv?L"Data (*.csv, *.txt)\0*.csv;*.txt\0\0":wav?L"WAV audio (*.wav)\0*.wav\0\0":L"Micelio preset\0*.micelio\0\0";
  p.lpstrDefExt=mid?L"mid":csv?L"csv":wav?L"wav":L"micelio";p.Flags=OFN_NOCHANGEDIR|OFN_PATHMUSTEXIST|(save?OFN_OVERWRITEPROMPT:OFN_FILEMUSTEXIST);
  if(save?GetSaveFileNameW(&p):GetOpenFileNameW(&p))return true;
- if(CommDlgExtendedError())MessageBoxW(parent,L"Selezione del file non riuscita. Controlla il percorso.",L"Micelio",MB_ICONWARNING);
+ if(CommDlgExtendedError())MessageBoxW(parent,L"File selection failed. Check the path.",L"Micelio",MB_ICONWARNING);
  return false;
 }
 struct Host {
@@ -206,7 +206,7 @@ struct UI {
  void file(bool save){
   wchar_t path[pathCapacity]={};if(!choose(win,path,save))return;
   bool ok=save?saveState(path,m.save(),m.clip()):readState(path,m);
-  if(!ok)MessageBoxW(win,L"Impossibile leggere o scrivere questo file.",L"Micelio",MB_ICONWARNING);
+  if(!ok)MessageBoxW(win,L"Cannot read or write this file.",L"Micelio",MB_ICONWARNING);
   if(!save&&ok){bio.disconnect(m);deviceRevision++;dice.past.clear();rollFlash=0;linking=-1;if(m.used(selected))follow(selected);announce(0,NP);}
  }
  int popup(const wchar_t* const* list,int n,int value,int x,int y){
@@ -234,12 +234,12 @@ struct UI {
    for(int t:ts)AppendMenuW(sub,MF_STRING|(t==current?MF_CHECKED:0),t+1,dest[t]);
    AppendMenuW(menu,MF_POPUP,(UINT_PTR)sub,name);
   };
-  group(L"Strumenti",{TDRONE,TBASS,TPAD,TLEAD,TARP,TBELLS,TTEXTURE,TNATURE,TEVENT,TDRUMS,TMANUAL});
-  group(L"Campioni",{TREAD,TGRAINSIZE,TDIRECTION});
-  group(L"Effetti",{TSPACE,TDELAY,TSHIM,TCHORUS,TFILTER,TTAPE,TCOMP,TLIMIT});
-  group(L"Lab per voce",{TFREEZE,TOXIDE,TWOW,TBLUR,TREVERSE,TRESONATOR,TMICRO});
-  group(L"Filtri per voce",{TGRAIN,TDITHER,TCRISP});
-  group(L"Macro e rete",{TDENSE,TBRIGHT,TMOVE,TTENSE,TRHYTHM,TTEMPO,TTONE,TDRIFT});
+  group(L"Instruments",{TDRONE,TBASS,TPAD,TLEAD,TARP,TBELLS,TTEXTURE,TNATURE,TEVENT,TDRUMS,TMANUAL});
+  group(L"Samples",{TREAD,TGRAINSIZE,TDIRECTION});
+  group(L"Effects",{TSPACE,TDELAY,TSHIM,TCHORUS,TFILTER,TTAPE,TCOMP,TLIMIT});
+  group(L"Per-channel Lab",{TFREEZE,TOXIDE,TWOW,TBLUR,TREVERSE,TRESONATOR,TMICRO});
+  group(L"Per-channel filters",{TGRAIN,TDITHER,TCRISP});
+  group(L"Macros and network",{TDENSE,TBRIGHT,TMOVE,TTENSE,TRHYTHM,TTEMPO,TTONE,TDRIFT});
   return menuAt(menu,x,y);
  }
  void follow(int i){
@@ -261,15 +261,15 @@ struct UI {
   change(NETWORK,1);
  }
  void trace(){
-  const wchar_t* items[]={L"Rete simulata",L"Importa misure CSV..."};
+  const wchar_t* items[]={L"Simulated network",L"Import CSV data..."};
   int k=popup(items,2,m.length?1:0,636,67);
   if(k==0)m.trace(nullptr,0);
   else if(k==1){
    wchar_t path[pathCapacity]={};if(!choose(win,path,false,false,true))return;
    FILE* f=openDisk(path,L"rb");std::vector<float> data;
    if(f){data=readTrace(f);fclose(f);}
-   else{MessageBoxW(win,L"Impossibile aprire il file selezionato.",L"Misure CSV",MB_ICONWARNING);return;}
-   if(data.empty()){MessageBoxW(win,L"Servono almeno 4 valori numerici diversi nell'ultima colonna. Limite 16 MB.",L"Misure CSV",MB_ICONWARNING);return;}
+   else{MessageBoxW(win,L"Cannot open the selected file.",L"CSV data",MB_ICONWARNING);return;}
+   if(data.empty()){MessageBoxW(win,L"The last column needs at least four numeric readings with some variation. Maximum size 16 MB.",L"CSV data",MB_ICONWARNING);return;}
    m.trace(data.data(),int(data.size()));
   }else return;
   host.dirty();
@@ -352,7 +352,7 @@ struct UI {
    case NEXT:habitatSelect(m.index(ECO)+1);break;
    case LIST:page=3;break;
    case BASE_SOUND:k=popup(presets,NPRE,m.preset,820,544);if(k>=0)select(k);break;
-   case FILEMENU:{const wchar_t* files[]={L"Apri suono...",L"Salva suono...",full?L"Esci da schermo intero    F11":L"Schermo intero    F11"};k=popup(files,host.plugin()?2:3,-1,x,66);if(k==2)fullscreen();else if(k>=0)file(k==1);break;}
+   case FILEMENU:{const wchar_t* files[]={L"Open preset...",L"Save preset...",full?L"Exit full screen    F11":L"Full screen    F11"};k=popup(files,host.plugin()?2:3,-1,x,66);if(k==2)fullscreen();else if(k>=0)file(k==1);break;}
    case TRACE:{auto rev=m.revision.load();trace();if(rev!=m.revision){bio.disconnect(m);change(BIO_CSV,0);deviceRevision++;}break;}
    case KEY:k=popup(keys,12,m.index(KEY),x,y);if(k>=0)change(KEY,k/11.f);break;
    case SCALE:k=popup(scales,NS,m.scaleId(),x,y);if(k>=0){if(k<6)change(SCALE,k/5.f);change(MINORSCALE,k==6);}break;
@@ -393,7 +393,7 @@ struct UI {
     }
     change(GROW,!m.index(GROW));if(m.index(GROW))change(NETWORK,1);break;
    case HOME_ROOT:
-    if((m.frames||m.writing)&&MessageBoxW(win,L"Ripristinare la rete e cancellare il movimento registrato?",L"Micelio",MB_YESNO|MB_ICONQUESTION)!=IDYES)break;
+    if((m.frames||m.writing)&&MessageBoxW(win,L"Reset the network and clear recorded gestures?",L"Micelio",MB_YESNO|MB_ICONQUESTION)!=IDYES)break;
     m.defaults();follow(2);linking=-1;announce(NETWORK,FX);announce(OLD,V25);announce(EXT,PARAM);announce(LAB_NODES,V35);announce(FIELD_NODES,NP);break;
    case RECIPE:k=popup(recipes,4,-1,x,y);if(k>=0){m.recipe(channel,k);announce(effect(0),effect(0)+STRIDE);}break;
    case ADDNODE:insert(targets(x,y));break;
@@ -407,7 +407,7 @@ struct UI {
    case REC_GESTURE:
     if(m.writing)m.finishGestures();
     else{
-     if(m.frames>1&&MessageBoxW(win,L"Sostituire il movimento registrato?",L"Gesti",MB_YESNO|MB_ICONQUESTION)!=IDYES)break;
+     if(m.frames>1&&MessageBoxW(win,L"Replace the recorded gesture?",L"Gestures",MB_YESNO|MB_ICONQUESTION)!=IDYES)break;
      change(NETWORK,1);if(host.plugin()&&!m.running)change(SYNC,0);change(RUN,1);m.startGestures();
     }host.dirty();break;
    case LOOP_GESTURE:
@@ -415,13 +415,13 @@ struct UI {
      m.loop=!m.loop;if(m.loop){change(NETWORK,1);if(!m.running){if(host.plugin())change(SYNC,0);change(RUN,1);}}
      host.dirty();
     }break;
-   case ERASE_GESTURE:if(m.frames&&!m.writing&&MessageBoxW(win,L"Eliminare il loop dei gesti?",L"Micelio",MB_YESNO|MB_ICONQUESTION)==IDYES){m.clearTape();host.dirty();}break;
+   case ERASE_GESTURE:if(m.frames&&!m.writing&&MessageBoxW(win,L"Delete the gesture loop?",L"Micelio",MB_YESNO|MB_ICONQUESTION)==IDYES){m.clearTape();host.dirty();}break;
    default:if(id==effect(ENABLED))change(id,!m.index(id));
   }
  }
  void pairMenu(int a,int b,int x,int y){
   int e=edge(a,b);
-  const wchar_t* modes[]={L"Automatico per distanza",L"Fissa il legame",L"Interrompi il legame"};
+  const wchar_t* modes[]={L"Auto by distance",L"Lock link",L"Block link"};
   int k=popup(modes,3,m.policy[e],x,y);
   if(k>=0){m.policy[e]=k;change(NETWORK,1);host.dirty();}
   linking=-1;
@@ -430,7 +430,7 @@ struct UI {
   auto h=hit(x,y);
   if(h.id>=NODE&&h.id<NODE+N){
    follow(h.id-NODE);page=0;
-   const wchar_t* choices[]={L"Assegna parametro...",L"Duplica nodo",L"Elimina nodo",L"Gestisci legame..."};
+   const wchar_t* choices[]={L"Assign parameter...",L"Duplicate node",L"Delete node",L"Edit link..."};
    int ids[]={ASSIGN,DUPLICATE,REMOVE,CONNECT};
    int k=popup(choices,4,-1,x,y);if(k>=0){linking=-1;action(ids[k],x,y);}
   }else if(y>=139&&y<490&&x>=25&&x<=663){
@@ -529,42 +529,42 @@ struct UI {
  }
  void rootPanel(Painter& p){
   bool grow=m.index(GROW);int i=selected,t=m.target(i);
-  p.text(L"EVOLUZIONE",700,159,12,mint,0,1);
-  button(p,GROW,935,143,181,31,grow?L"Crescita attiva":L"Crescita spenta",grow?1:0);
-  slider(p,RADIUS,L"Raggio",702,197,122);
-  slider(p,FLOW,L"Crescita",849,197,116);
-  slider(p,MUTATION,L"Mutazione",990,197,122);
+  p.text(L"EVOLUTION",700,159,12,mint,0,1);
+  button(p,GROW,935,143,181,31,grow?L"Growth on":L"Growth off",grow?1:0);
+  slider(p,RADIUS,L"Radius",702,197,122);
+  slider(p,FLOW,L"Growth",849,197,116);
+  slider(p,MUTATION,L"Mutation",990,197,122);
   p.line(698,243,1118,243,edgeCol);
-  p.dot(708,271,6,colors[t%10]);p.text(L"NODO "+num(i+1),723,271,12,colors[t%10],0,1);
+  p.dot(708,271,6,colors[t%10]);p.text(L"NODE "+num(i+1),723,271,12,colors[t%10],0,1);
   button(p,ASSIGN,824,253,292,37,dest[t],2,15);p.down(1096,272);
   if(!caching)coordinates(p,m.point(i),t);
-  slider(p,slot(i,ENERGY),L"Energia",702,350,188,gold);
-  slider(p,slot(i,VELOCITY),L"Velocità impulso",924,350,188,gold);
-  button(p,DUPLICATE,700,400,128,35,L"Duplica",m.count()==N?4:0);
-  button(p,REMOVE,840,400,118,35,L"Elimina",m.count()>1?3:4);
-  button(p,CONNECT,970,400,146,35,linking<0?L"Legame…":L"Annulla",linking<0?0:1);
+  slider(p,slot(i,ENERGY),L"Energy",702,350,188,gold);
+  slider(p,slot(i,VELOCITY),L"Pulse speed",924,350,188,gold);
+  button(p,DUPLICATE,700,400,128,35,L"Duplicate",m.count()==N?4:0);
+  button(p,REMOVE,840,400,118,35,L"Delete",m.count()>1?3:4);
+  button(p,CONNECT,970,400,146,35,linking<0?L"Link…":L"Cancel",linking<0?0:1);
   p.line(698,454,1118,454,edgeCol);
   if(linking>=0){
-   p.text(L"Scegli il secondo nodo",701,482,16,gold,0,1);
-   p.text(L"Poi scegli se fissare, interrompere o ripristinare",701,512,13,light);
-   p.text(L"il collegamento automatico.",701,534,13,light);
+   p.text(L"Choose the second node",701,482,16,gold,0,1);
+   p.text(L"Then lock, block or restore the automatic",701,512,13,light);
+   p.text(L"link between the nodes.",701,534,13,light);
   }else{
-   p.text(L"CONNESSIONI",701,479,12,mint,0,1);
+   p.text(L"CONNECTIONS",701,479,12,mint,0,1);
    int locked=0,blocked=0;
    for(int j=0;j<N;j++)if(m.used(j)&&j!=i){int v=m.policy[edge(i,j)];locked+=v==LOCKED;blocked+=v==BROKEN;}
-   p.text(num(locked)+L" fisse   ·   "+num(blocked)+L" escluse",1114,479,13,muted,2);
+   p.text(num(locked)+L" locked   ·   "+num(blocked)+L" blocked",1114,479,13,muted,2);
    if(busFor(t)>=0){
     button(p,TOCONTROLS,700,501,244,40,L"Mixer  ·  "+wstring(dest[t]),2);
-    button(p,TAB+2,955,501,161,40,L"Filtri");
-   }else if(t>=TREAD){button(p,TOCONTROLS,700,501,416,40,L"Apri campioni",2);
+    button(p,TAB+2,955,501,161,40,L"Filters");
+   }else if(t>=TREAD){button(p,TOCONTROLS,700,501,416,40,L"Open Samples",2);
    }else if((t>=TGRAIN&&t<=TCRISP)||t>=TFREEZE){
     button(p,ROOTBUS,700,501,244,40,buses[m.index(fBus(i))],2);p.down(926,521);
-    button(p,TOCONTROLS,955,501,161,40,t>=TFREEZE?L"Apri Lab":L"Apri filtri");
+    button(p,TOCONTROLS,955,501,161,40,t>=TFREEZE?L"Open Lab":L"Open Filters");
    }else if(t==TSPACE||t==TDELAY||t>=TSHIM||t==TDRIFT)
-    button(p,TOCONTROLS,700,501,416,40,t>=TDENSE||t==TDRIFT?L"Apri sintesi":L"Apri effetti",2);
+    button(p,TOCONTROLS,700,501,416,40,t>=TDENSE||t==TDRIFT?L"Open Synth":L"Open FX",2);
    else{
-    p.text(L"Clic su un nodo per aprire i suoi controlli.",701,508,14,light);
-    p.text(L"Clic destro su un legame per cambiarlo.",701,534,14,muted);
+    p.text(L"Click a node to open its controls.",701,508,14,light);
+    p.text(L"Right-click a link to edit it.",701,534,14,muted);
    }
   }
  }
@@ -584,7 +584,7 @@ struct UI {
   auto list=decodeOrder(m.index(chain(channel)));
   int chosen=labPick[channel],id=lab(channel,chosen);
   bool on=m.index(id);
-  p.text(L"CATENA",701,206,11,muted,0,1);
+  p.text(L"CHAIN",701,206,11,muted,0,1);
   p.text(num(activeLab(channel))+L" / 7",894,206,11,mint,2,1);
   p.line(905,201,905,546,edgeCol);
   for(int row=0;row<LAB_COUNT;row++){
@@ -602,10 +602,10 @@ struct UI {
    bind(LABTOGGLE+e,863,y,31,37);
    if(movingHere){int py=labFrom<row?y+40:y-3;p.line(702,py,891,py,gold,2.4f);}
   }
-  p.text(L"Trascina per riordinare",701,539,12,muted);
+  p.text(L"Drag to reorder",701,539,12,muted);
   p.text(dest[TFREEZE+chosen],919,206,14,light,0,1);
-  button(p,id,919,222,96,36,on?L"Attivo":L"Spento",on?1:0);
-  button(p,LABDEFAULT,1023,222,93,36,L"Ripristina",0,12);
+  button(p,id,919,222,96,36,on?L"On":L"Off",on?1:0);
+  button(p,LABDEFAULT,1023,222,93,36,L"Reset",0,12);
   for(int f=L_MIX;f<L_FIELDS;f++){
    int y=281+(f-1)*52;
    if(options(id+f)){
@@ -616,34 +616,34 @@ struct UI {
   int node=-1;
   if(m.index(NETWORK))for(int i=0;i<N;i++)if(m.used(i)&&m.target(i)==TFREEZE+chosen&&m.index(fBus(i))==channel){node=i;break;}
   if(!m.index(ch(channel,POWER))){
-   button(p,ch(channel,POWER),919,493,197,35,L"Accendi "+wstring(buses[channel]),2,12);
+   button(p,ch(channel,POWER),919,493,197,35,L"Enable "+wstring(buses[channel]),2,12);
   }else if(chosen==FREEZE){
    int state=on?m.frozen[channel].load():0;
-   p.text(!on?L"Attiva per congelare":state<2?L"In attesa del suono":L"Frammento congelato",919,490,12,state==2?gold:muted);
-   button(p,RETAKE,919,505,197,32,L"Nuovo frammento",state==2?2:4,12);
+   p.text(!on?L"Turn on to freeze":state<2?L"Waiting for audio":L"Fragment frozen",919,490,12,state==2?gold:muted);
+   button(p,RETAKE,919,505,197,32,L"New fragment",state==2?2:4,12);
   }else{
-   constexpr const wchar_t* hints[][2]={{L"",L""},{L"Il nastro si deteriora",L"mentre la voce suona."},
-    {L"Wow lento e flutter rapido",L"variano l’intonazione."},{L"Il suono si diffonde tra",L"le frequenze vicine."},
-    {L"Echi a ritroso con ritorno",L"limitato al 78%."},{L"Il materiale modifica",L"i modi di risonanza."},
-    {L"Il frammento si ripete",L"e cambia a ogni giro."}};
+   constexpr const wchar_t* hints[][2]={{L"",L""},{L"The tape wears down",L"as the voice plays."},
+    {L"Slow wow and fast flutter",L"vary the pitch."},{L"Sound spreads across",L"nearby frequencies."},
+    {L"Reverse echoes with",L"feedback up to 78%."},{L"The material shapes",L"the resonance modes."},
+    {L"The fragment repeats",L"and changes each pass."}};
    p.text(hints[chosen][0],919,497,12,muted);p.text(hints[chosen][1],919,516,12,muted);
   }
-  if(node>=0)p.text(L"Nodo "+num(node+1)+L" · "+labLabel(chosen,L_A)+L" e mix",919,548,11,gold);
+  if(node>=0)p.text(L"Node "+num(node+1)+L" · "+labLabel(chosen,L_A)+L" and mix",919,548,11,gold);
  }
  void filters(Painter& p){
   sourceBar(p,ADDFILTER);
   bool on=m.index(effect(0));
-  button(p,effect(0),700,203,104,34,on?L"Attivo":L"Spento",on?1:0);
+  button(p,effect(0),700,203,104,34,on?L"On":L"Off",on?1:0);
   button(p,TAB+4,815,203,141,34,L"Mixer");
-  button(p,RECIPE,967,203,149,34,L"Preset filtro",0);p.down(1101,220);
+  button(p,RECIPE,967,203,149,34,L"Filter preset",0);p.down(1101,220);
   for(int j=0;j<8;j++)slider(p,effect(j+1),fields[j+1],702+222*(j/4),267+58*(j%4),188,j<4?mint:gold);
   p.line(700,489,1116,489,edgeCol);
-  p.text(L"Ogni voce ha il proprio filtro prima del mix.",701,514,14,light);
-  p.text(channel==MANUAL?L"Note manuali = tasti A – L e ingresso MIDI.":L"Il punto nel menu indica un filtro attivo.",701,540,14,muted);
+  p.text(L"Each voice has its own pre-mix filter.",701,514,14,light);
+  p.text(channel==MANUAL?L"Manual notes = A–L keys and MIDI input.":L"A dot in the menu marks an active filter.",701,540,14,muted);
  }
  void sourceBar(Painter& p,int cmd){
   button(p,BUS,700,145,280,39,buses[channel],2,15);p.down(961,165);
-  button(p,cmd,990,145,126,39,m.count()==N?L"10 / 10 nodi":L"+ Nodo",m.count()==N?4:0);
+  button(p,cmd,990,145,126,39,m.count()==N?L"10 / 10 nodes":L"+ Node",m.count()==N?4:0);
  }
  void settings(Painter& p,std::initializer_list<int> ids,int first,int stride=55){
   int i=0;
@@ -668,58 +668,58 @@ struct UI {
    int id=ch(c,f);bool hot=m.index(id);
    button(p,id,x,194,98,31,label,hot?(f==MUTED?3:1):0);
   };
-  toggle(POWER,700,m.index(ch(c,POWER))?L"Attivo":L"Spento");toggle(MUTED,806,L"Muto");toggle(SOLO,912,L"Solo");
-  button(p,TAB+2,1018,194,98,31,L"Filtri",m.index(effect(0))?2:0);
+  toggle(POWER,700,m.index(ch(c,POWER))?L"On":L"Off");toggle(MUTED,806,L"Mute");toggle(SOLO,912,L"Solo");
+  button(p,TAB+2,1018,194,98,31,L"Filters",m.index(effect(0))?2:0);
   slider(p,vol(c),L"Volume",702,247,122);
   slider(p,ch(c,CPAN),L"Pan",847,247,118);
-  slider(p,ch(c,ROUTE),L"Invio FX",989,247,123,gold);
-  folds(p,MIXFOLD,mixFold,291,L"Strumento",L"Ciclo e movimento");
+  slider(p,ch(c,ROUTE),L"FX send",989,247,123,gold);
+  folds(p,MIXFOLD,mixFold,291,L"Instrument",L"Cycle and motion");
   auto row=[&](std::initializer_list<int> ids){settings(p,ids,348);};
   if(mixFold==2){
-   slider(p,ch(c,CYCLE),L"Durata ciclo",702,353,188);
-   slider(p,ch(c,PULSATE),L"Dissolvenza",924,353,188,gold);
-   slider(p,ch(c,MOD),L"Modulazione",702,410,188);
-   slider(p,FADE,L"Entrata globale",924,410,188,gold);
+   slider(p,ch(c,CYCLE),L"Cycle length",702,353,188);
+   slider(p,ch(c,PULSATE),L"Fade",924,353,188,gold);
+   slider(p,ch(c,MOD),L"Modulation",702,410,188);
+   slider(p,FADE,L"Global fade-in",924,410,188,gold);
    int loop=ch(c,LOOP_AUDIO);
-   button(p,loop,700,460,188,33,L"Loop audio",m.index(loop)?1:0);
-   p.text(!m.index(loop)?L"Spento":m.loopState[c]==2?L"In ripetizione":m.loopState[c]==1?L"In acquisizione":L"In attesa",924,477,13,mint,0,1);
-   p.text(L"La dissolvenza fa entrare e uscire la voce a ogni ciclo.",702,518,13,light);
-   p.text(L"Movimento globale e periodo LFO si regolano in Sintesi.",702,541,13,muted);
+   button(p,loop,700,460,188,33,L"Audio loop",m.index(loop)?1:0);
+   p.text(!m.index(loop)?L"Off":m.loopState[c]==2?L"Looping":m.loopState[c]==1?L"Capturing":L"Waiting",924,477,13,mint,0,1);
+   p.text(L"Fade brings the voice in and out each cycle.",702,518,13,light);
+   p.text(L"Set global motion and LFO period in Synth.",702,541,13,muted);
   }else if(mixFold==1){
    const wchar_t* hint=nullptr;
    switch(c){
-    case BASSBUS:row({BASSOCT,BASSLEN,BASSSPARSE});hint=L"Durata e rarità agiscono sul basso dell’ambiente.";break;
-    case PADBUS:row({VOICING,PADLIGHT,PADATT,PADREL});hint=L"Gli accordi seguono la progressione in Sintesi.";break;
-    case LEADBUS:row({MELODY,RANGE,NOTES,REST});hint=L"Scegli Motivi per limitare i salti e introdurre pause.";break;
-    case NATUREBUS:row({RAIN,WIND,SEA,BIRDS,FIRE,NATFREQ});hint=L"Le cinque sorgenti si sommano ai suoni dell’ambiente.";break;
-    case MANUAL:hint=L"Suona con i tasti A – L, con il mouse o via MIDI nel VST3.";break;
-    case DRONE:row({FIFTH,DETUNE,DRONEFILTER});hint=L"La quinta si aggiunge alla tonica del drone.";break;
-    case ARP:row({PATTERN,ARPRATE,SEQLEN,ARPFILL,ARPCHANCE,BPM});hint=L"Il tempo è condiviso con la batteria.";break;
-    case BELL:row({RARITY,RING,STEREO});hint=L"Il pan casuale distribuisce i rintocchi nello spazio.";break;
-    case TEXTURE:row({NOISELV,VINYL,TAPENOISE,CLOUDLV});hint=L"Usa Filtri per scolpire ulteriormente i grani.";break;
-    case EVENTBUS:row({EVENTTYPE,EVENTPROB,GAP,SWELLTIME});hint=L"Reverse rilegge all’indietro le altre voci del mixer.";break;
+    case BASSBUS:row({BASSOCT,BASSLEN,BASSSPARSE});hint=L"Duration and rarity shape the habitat bass.";break;
+    case PADBUS:row({VOICING,PADLIGHT,PADATT,PADREL});hint=L"Chords follow the progression in Synth.";break;
+    case LEADBUS:row({MELODY,RANGE,NOTES,REST});hint=L"Choose Motifs for smaller leaps and more rests.";break;
+    case NATUREBUS:row({RAIN,WIND,SEA,BIRDS,FIRE,NATFREQ});hint=L"The five sources blend with the habitat sounds.";break;
+    case MANUAL:hint=L"Play with A–L, the mouse or MIDI in the VST3.";break;
+    case DRONE:row({FIFTH,DETUNE,DRONEFILTER});hint=L"The fifth plays alongside the drone root.";break;
+    case ARP:row({PATTERN,ARPRATE,SEQLEN,ARPFILL,ARPCHANCE,BPM});hint=L"Tempo is shared with the drums.";break;
+    case BELL:row({RARITY,RING,STEREO});hint=L"Random pan spreads the bells across the stereo field.";break;
+    case TEXTURE:row({NOISELV,VINYL,TAPENOISE,CLOUDLV});hint=L"Use Filters to further shape the grains.";break;
+    case EVENTBUS:row({EVENTTYPE,EVENTPROB,GAP,SWELLTIME});hint=L"Reverse plays other mixer voices backwards.";break;
     case DRUMS:row({BPM,BEATS,SWING,HUMAN,CHANCE,KICK,RIM,SHAKER});break;
    }
    if(hint)p.text(hint,702,535,13,muted);
   }
  }
  void synth(Painter& p){
-  p.text(L"TONICA",703,152,11,muted,0,1);p.text(L"SCALA",824,152,11,muted,0,1);
+  p.text(L"ROOT",703,152,11,muted,0,1);p.text(L"SCALE",824,152,11,muted,0,1);
   button(p,KEY,700,166,111,32,display(KEY,m.p[KEY]));p.down(793,182);
   button(p,SCALE,824,166,292,32,scales[m.scaleId()]);p.down(1095,182);
-  slider(p,SEED,L"Seme",702,221,300,mint);button(p,ROLL,1022,212,94,34,L"Nuovo");
-  folds(p,SYNFOLD,synFold,261,L"Macro",L"Generazione");
+  slider(p,SEED,L"Seed",702,221,300,mint);button(p,ROLL,1022,212,94,34,L"New");
+  folds(p,SYNFOLD,synFold,261,L"Macro",L"Generation");
   if(synFold==1)settings(p,{RATE,BRIGHT,ROOM,MOVEMENT,TENSION,DRIFT},320);
   if(synFold==2)settings(p,{PROG,PROGTIME,LFOSEC,WALK,FADE,BPM},320);
   p.line(700,485,1116,485,edgeCol);
-  p.text(L"SUONO DI BASE",701,524,12,mint,0,1);
+  p.text(L"BASE SOUND",701,524,12,mint,0,1);
   button(p,BASE_SOUND,824,505,292,38,presets[m.preset]);p.down(1095,524);
  }
  void rackPanel(Painter& p){
   int t=rack[fxIndex];
   button(p,FXMENU,700,145,280,39,dest[t],2,15);p.down(961,165);
-  button(p,ADDEFFECT,990,145,126,39,m.count()==N?L"10 / 10 nodi":L"+ Nodo",m.count()==N?4:0);
-  button(p,FXFOLD,700,199,416,32,fxIndex<6?L"Ritorno FX":L"Dinamica master",fxFold?2:0);
+  button(p,ADDEFFECT,990,145,126,39,m.count()==N?L"10 / 10 nodes":L"+ Node",m.count()==N?4:0);
+  button(p,FXFOLD,700,199,416,32,fxIndex<6?L"FX return":L"Master dynamics",fxFold?2:0);
   p.text(fxFold?L"−":L"+",1098,215,16,mint,1);
   auto row=[&](std::initializer_list<int> ids){settings(p,ids,255);};
   if(fxFold)switch(t){
@@ -732,7 +732,7 @@ struct UI {
    case TCOMP:row({THRESH,RATIO});break;
    case TLIMIT:row({CEILING,RECOVER});break;
   }
-  button(p,MASTERFOLD,700,360,416,32,fxIndex<6?L"Master  ·  Compressore e limiter":L"Spazio e delay",masterFold?2:0);
+  button(p,MASTERFOLD,700,360,416,32,fxIndex<6?L"Master  ·  Compressor and limiter":L"Space and delay",masterFold?2:0);
   p.text(masterFold?L"−":L"+",1098,376,16,gold,1);
   if(masterFold){
    if(fxIndex<6)settings(p,{THRESH,RATIO,CEILING,RECOVER},413);
@@ -740,8 +740,8 @@ struct UI {
   }
   bool controlled=false;
   for(int i=0;i<N;i++)if(m.used(i)&&m.target(i)==t&&m.index(NETWORK))controlled=true;
-  if(controlled)p.text(L"Modulato dalla rete · sposta il nodo "+wstring(dest[t])+L".",702,536,13,gold);
-  else p.text(fxIndex<6?L"Regola l’invio di ogni voce nel Mixer.":L"La dinamica agisce sull’intero mix.",702,536,13,muted);
+  if(controlled)p.text(L"Network control · move node "+wstring(dest[t])+L".",702,536,13,gold);
+  else p.text(fxIndex<6?L"Set each voice’s send in Mixer.":L"Dynamics affect the entire mix.",702,536,13,muted);
  }
  void habitats(Painter& p){
   int chosen=m.index(ECO);
@@ -767,12 +767,12 @@ struct UI {
   }
   auto color=worlds[chosen].glow;
   p.dot(705,479,4.2f,color);
-  const wchar_t* detail=m.p[AMOUNT]<.001f?L"Alza Intensità per sentire l’ambiente":
-   m.p[IDENTITY]<.001f?L"Timbri originali della versione 3.0":character[chosen];
+  const wchar_t* detail=m.p[AMOUNT]<.001f?L"Raise Intensity to hear the environment":
+   m.p[IDENTITY]<.001f?L"Original habitat timbres":character[chosen];
   p.text(detail,718,479,14,light);
   if(chosen==DECAY)p.text(num(step(m.erosion,100))+L"%",1115,479,13,color,2,1);
-  slider(p,AMOUNT,L"Intensità",702,512,188,color);
-  slider(p,IDENTITY,L"Carattere",924,512,188,gold);
+  slider(p,AMOUNT,L"Intensity",702,512,188,color);
+  slider(p,IDENTITY,L"Character",924,512,188,gold);
  }
  void diceBar(Painter& p){
   bool locked=m.writing,undo=!locked&&!dice.past.empty();
@@ -782,17 +782,17 @@ struct UI {
   p.box(155,104,16,16,3,ink);
   for(Pt v:{Pt{159,108},Pt{167,108},Pt{163,112},Pt{159,116},Pt{167,116}})
    p.dot(v.x,v.y,1.35f,hot?gold:bg);
-  p.text(L"Casuale",207,112,13,ink,1,1);
+  p.text(L"Random",207,112,13,ink,1,1);
   if(!locked)bind(DICE,144,97,103,30);
   button(p,DICEBACK,253,97,32,30,L"",undo?0:4);
   DWORD line=undo?mint:0xff57706a;
   p.line(262,109,270,109,line,1.8f);p.line(262,109,266,105,line,1.8f);p.line(262,109,266,113,line,1.8f);
   Pen pen(line,1.8f);p.g.DrawArc(&pen,266,109,10,10,-90,180);p.line(266,119,271,119,line,1.8f);
-  wstring label=num(m.count())+(m.count()==1?L" nodo · ":L" nodi · ")+num(garden.count)+(garden.count==1?L" legame":L" legami");
-  if(locked)label=L"Gesto in corso";
-  else if(hover==DICEBACK&&undo)label=L"Suono precedente";
-  else if(rollFlash>0)label=(rolledBack?L"Ripreso · ":L"Seme ")+num(m.index(SEED)+1);
-  else if(hot)label=L"Genera preset";
+  wstring label=num(m.count())+(m.count()==1?L" node · ":L" nodes · ")+num(garden.count)+(garden.count==1?L" link":L" links");
+  if(locked)label=L"Recording";
+  else if(hover==DICEBACK&&undo)label=L"Previous sound";
+  else if(rollFlash>0)label=(rolledBack?L"Restored · ":L"Seed ")+num(m.index(SEED)+1);
+  else if(hot)label=L"New preset";
   p.text(label,350,112,12,rollFlash>0&&!locked?mint:muted,1);
  }
  void paint(Graphics& g){
@@ -813,30 +813,30 @@ struct UI {
   g.DrawBezier(&pen,58,41,57,51,66,60,56,60);
   for(int j:{-1,1})for(int k=1;k<4;k++)p.line(56+j*(3+k),41,56+j*(4+k*3),46-k*.5f,0xff82b6a4);
   int env=m.index(ECO);DWORD ink=worlds[env].glow;
-  p.text(L"Micelio",85,32,28,light);p.text(L"ECOSISTEMI   /   4.0",87,56,11,0xffd5bf98);
+  p.text(L"Micelio",85,32,28,light);p.text(L"ECOSYSTEMS   /   4.0.1",87,56,11,0xffd5bf98);
   button(p,PREV,268,20,40,44,L"‹",0,25);
   p.face(314,20,209,44,6,0xff101b19,tint(panel,ink,hover==LIST?.21f:.08f),tint(panel,ink,.41f));
   p.text(habitat[env],418,42,15,ink,1,1);bind(LIST,314,20,209,44);
   button(p,NEXT,529,20,40,44,L"›",0,25);button(p,FILEMENU,583,20,72,44,L"File");
-  button(p,TRACE,669,20,109,44,m.liveInput?L"Sensore":m.length?L"Misure CSV":L"Simulata",m.liveInput||m.length?2:0);
+  button(p,TRACE,669,20,109,44,m.liveInput?L"Sensor":m.length?L"CSV data":L"Simulated",m.liveInput||m.length?2:0);
   if(!host.plugin())button(p,AUDIO_MENU,792,20,82,44,L"Audio",host.audioProblem()?3:0);
   if(host.plugin())button(p,SYNC,889,20,91,44,L"DAW",m.index(SYNC)?2:0);
   else button(p,RECORD,889,20,91,44,host.recording()?L"Stop WAV":L"●  REC",host.recording()?3:0);
-  button(p,RUN,994,20,142,44,m.running?L"■   Ferma":L"▶   Avvia",1,16);
+  button(p,RUN,994,20,142,44,m.running?L"■   Stop":L"▶   Start",1,16);
   p.casing(24,84,640,486,54);
-  button(p,NETWORK,40,97,96,30,m.index(NETWORK)?L"Rete ON":L"Rete OFF",m.index(NETWORK)?2:0);
+  button(p,NETWORK,40,97,96,30,m.index(NETWORK)?L"Net ON":L"Net OFF",m.index(NETWORK)?2:0);
   diceBar(p);
-  button(p,HOME_ROOT,415,97,108,30,L"Ripristina");
-  button(p,ADDNODE,534,97,114,30,L"+ Nodo",m.count()<N?2:4);
+  button(p,HOME_ROOT,415,97,108,30,L"Reset");
+  button(p,ADDNODE,534,97,114,30,L"+ Node",m.count()<N?2:4);
   bool rec=m.writing;int size=m.frames;
-  p.text(L"GESTI",43,515,11,gold,0,1);
+  p.text(L"GESTURES",43,515,11,gold,0,1);
   if(!caching)gestureTime(p,size);
-  button(p,REC_GESTURE,132,510,147,38,rec?L"■  Fine gesto":L"●  Registra",rec?3:0);
+  button(p,REC_GESTURE,132,510,147,38,rec?L"■  End gesture":L"●  Record",rec?3:0);
   button(p,LOOP_GESTURE,290,510,89,38,L"Loop",m.loop?1:size>1&&m.recordMask&&!rec?0:4);
   if(!caching)gestureLine(p,size,rec,m.playhead);
-  button(p,ERASE_GESTURE,558,510,91,38,L"Cancella",size&&!rec?0:4,12);
+  button(p,ERASE_GESTURE,558,510,91,38,L"Clear",size&&!rec?0:4,12);
   p.casing(680,84,456,486,52);
-  const wchar_t* tabs[]={L"Radici",L"Sintesi",L"Filtri",L"Ambienti",L"Mixer",L"FX",L"Lab"};
+  const wchar_t* tabs[]={L"Roots",L"Synth",L"Filters",L"Habitats",L"Mixer",L"FX",L"Lab"};
   constexpr int pages[]={3,0,1,4,2,5,6},widths[]={74,62,64,58,58,42,49};
   int left=689;
   for(int j=0;j<7;j++){
@@ -846,11 +846,11 @@ struct UI {
   if(page==7)samplePanel(p);else if(page==8)bioPanel(p);else if(page==9)tuningPanel(p);else if(page==0)rootPanel(p);else if(page==1)synth(p);else if(page==2)filters(p);
   else if(page==4)mixerPanel(p);else if(page==5)rackPanel(p);else if(page==6)labPanel(p);else habitats(p);
   p.casing(24,585,1112,106);
-  button(p,TAB+7,215,592,146,24,L"Campioni",page==7?2:0,12);
+  button(p,TAB+7,215,592,146,24,L"Samples",page==7?2:0,12);
   button(p,TAB+8,371,592,142,24,L"Biodata",page==8?2:0,12);
-  button(p,TAB+9,523,592,153,24,L"Accordatura",page==9?2:0,12);
-  p.text(L"NOTE MANUALI",43,605,11,mint,0,1);
-  p.text(L"Tasti A – L",835,605,12,muted,2);
+  button(p,TAB+9,523,592,153,24,L"Tuning",page==9?2:0,12);
+  p.text(L"MANUAL NOTES",43,605,11,mint,0,1);
+  p.text(L"Keys A – L",835,605,12,muted,2);
   for(int i=0;i<9;i++){
    int note=m.pad(i),x=43+89*i;bool hot=lit==i;
    p.box(x,624,82,55,6,0xff080e0c);
@@ -871,7 +871,7 @@ struct UI {
  }
  void network(Painter& p){
   garden.paint(p,m,selected,moving?drag.id-NODE:-1,linking);
-  if(linking>=0){p.box(190,450,308,30,10,bg);p.text(L"Scegli il secondo nodo",344,466,14,gold,1,1);}
+  if(linking>=0){p.box(190,450,308,30,10,bg);p.text(L"Choose the second node",344,466,14,gold,1,1);}
   if(m.lastHz>0)p.text(num(int(m.lastHz+.5f))+L" Hz",645,475,12,muted,2);
   if(m.length||m.liveInput){p.line(44,474,128,474,edgeCol,2);p.dot(44+84*m.signal,474,3,mint);}
  }
@@ -951,10 +951,10 @@ struct UI {
   GdiplusStartupInput input;
   if(GdiplusStartup(&token,&input,nullptr)!=Ok)return false;
   fonts=new Fonts;garden.update(m,.05f);
-  WNDCLASSW wc{};wc.hInstance=module;wc.lpfnWndProc=proc;wc.lpszClassName=L"MicelioSynthUI40";wc.hCursor=LoadCursor(nullptr,IDC_ARROW);wc.hIcon=LoadIconW(module,MAKEINTRESOURCEW(1));RegisterClassW(&wc);
+  WNDCLASSW wc{};wc.hInstance=module;wc.lpfnWndProc=proc;wc.lpszClassName=L"MicelioSynthUI401";wc.hCursor=LoadCursor(nullptr,IDC_ARROW);wc.hIcon=LoadIconW(module,MAKEINTRESOURCEW(1));RegisterClassW(&wc);
   DWORD style=(parent?WS_CHILD:WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX|WS_MAXIMIZEBOX)|WS_VISIBLE;
   RECT r{0,0,W,H};AdjustWindowRect(&r,style,FALSE);
-  return CreateWindowW(wc.lpszClassName,L"Micelio 4.0  /  Ecosistemi sonori",style,parent?0:CW_USEDEFAULT,parent?0:CW_USEDEFAULT,r.right-r.left,r.bottom-r.top,parent,nullptr,module,this)!=nullptr;
+  return CreateWindowW(wc.lpszClassName,L"Micelio 4.0.1  /  Sound Ecosystems",style,parent?0:CW_USEDEFAULT,parent?0:CW_USEDEFAULT,r.right-r.left,r.bottom-r.top,parent,nullptr,module,this)!=nullptr;
  }
 };
 }

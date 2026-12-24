@@ -5,11 +5,11 @@
 using namespace mc;
 int main(){
  for(int i=0;i<2;i++){
-  Model m;showcase(m,i);auto st=m.save();auto path=i?"dist/Marea.micelio":"dist/Licheni.micelio";
+  Model m;showcase(m,i);auto st=m.save();auto path=i?"dist/Tide.micelio":"dist/Lichens.micelio";
   FILE* f=fopen(path,"wb");assert(f&&fwrite(&st,sizeof st,1,f)==1);fclose(f);
   Model replay;f=fopen(path,"rb");assert(f&&fread(&st,sizeof st,1,f)==1&&replay.restore(st,sizeof st));fclose(f);
   Engine e(replay);e.prepare(48000);
-  FILE* out=fopen(i?"build/Marea.raw":"build/Licheni.raw","wb");assert(out);
+  FILE* out=fopen(i?"build/Tide.raw":"build/Lichens.raw","wb");assert(out);
   const int blocks=3600;float l[480],r[480],stereo[960],peak=0,jump=0,last=0;
   double rms=0;auto begin=std::chrono::steady_clock::now();
   for(int j=0;j<blocks;j++){
