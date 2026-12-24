@@ -16,6 +16,22 @@ void releaseKeys(){
  for(int i=0;i<10;i++)keyUp(i);
  m.pedal=false;ready=false;
 }
+bool mappedKey(int note)const{
+ for(int i=0;i<9;i++)if(m.pad(i)+12*octave==note)return true;
+ return false;
+}
+void copperEdge(Painter& p,int n,int x,int w,bool black){
+ // Outline the exposed shoulders as well as the foot of each white key.
+ Pen rim(Color(black?0xfff1a767:0xffb96935),2.f);
+ rim.SetLineJoin(LineJoinRound);
+ if(black){p.g.DrawRectangle(&rim,x+1,682,w-2,50);return;}
+ int c=n%12;
+ bool before=c==2||c==4||c==7||c==9||c==11;
+ bool after=n<108&&(c==0||c==2||c==5||c==7||c==9);
+ int l=x+1,r=x+w-1,a=l+(before?6:0),b=r-(after?5:0);
+ Point outline[]={{a,682},{b,682},{b,734},{r,734},{r,768},{l,768},{l,734},{a,734}};
+ p.g.DrawPolygon(&rim,outline,8);
+}
 void keyboard(Painter& p){
  button(p,OCT_DOWN,43,630,35,32,L"−");
  p.text(L"Octave  "+num(octave),125,646,13,light,1,1);
@@ -46,8 +62,7 @@ void keyboard(Painter& p){
    if(hover==PIANO+n&&!down)bot=0xff80b6aa;
    p.face(x,681,w,h,2,top,bot,0xff14231f);
    if(!c)p.text(L"C"+num(n/12-1),x+w/2,756,10,bg,1,1);
-   for(int j=0;j<9;j++)if(m.pad(j)+12*octave==n)
-    p.text(wstring(1,letters[j]),x+w/2,black?720:742,10,black&&!down?mint:bg,1,1);
+   if(mappedKey(n))copperEdge(p,n,x,w,black);
    bind(PIANO+n,x,681,w,h);
   }
  }

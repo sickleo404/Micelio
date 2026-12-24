@@ -28,7 +28,7 @@ int main(){
  Model b;
  auto load=[&](){int at=0;return loadBank(b,false,[&](void* p,int n){int got=min(n,int(buffer.size())-at);memcpy(p,buffer.data()+at,got);at+=got;return got;},[&](){return at==int(buffer.size());});};
  assert(load()&&b.clip()&&b.clip()->original==m.clip()->original&&b.target(2)==TDIRECTION);
- buffer.clear();auto room=m.spatial.save();room.visited=room.enabled=1;
+ buffer.clear();auto room=m.spatial.save();room.flags=RoomState::Visited;room.enabled=1;
  assert(writeBank(m.save(),m.clip(),[&](const void* src,int n){auto p=(const unsigned char*)src;buffer.insert(buffer.end(),p,p+n);return true;},&room));
  assert(load()&&b.spatial.enabled&&b.clip()->original==m.clip()->original);
  buffer.pop_back();assert(!load()&&b.clip());

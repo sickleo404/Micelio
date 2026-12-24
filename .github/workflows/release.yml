@@ -19,7 +19,7 @@ jobs:
       - run: |
           python3 tools/verify.py "v$(cat release/VERSION)"
           mkdir -p build
-          for test in testfield testlab testspace testpan; do
+          for test in testfield testlab testspace testpan testbase; do
             g++ -O3 -std=c++17 "src/$test.cpp" -o "build/$test"
             "build/$test"
           done
@@ -44,9 +44,3 @@ jobs:
             "release/Micelio-$version-Windows.zip" \
             "release/Micelio-$version-Windows-VST3.zip" \
             "release/Micelio-$version-Sources.zip"
-          if [ "$version" = "4.3.1" ]; then
-            mkdir -p build/published
-            gh release download "$tag" --dir build/published
-            (cd build/published && sha256sum -c ../../release/SHA256.txt)
-            gh release delete v4.3.0 --yes
-          fi

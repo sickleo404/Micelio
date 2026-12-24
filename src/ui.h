@@ -26,7 +26,7 @@ struct Host {
  virtual bool audioProblem(){return false;}
  virtual bool plugin(){return false;}
 };
-enum {PREV=1200,NEXT,LIST,FILEMENU,RECORD,ROLL,TRACE,AUDIO_MENU,HOME_ROOT,RECIPE,ADDNODE,DUPLICATE,REMOVE,ASSIGN,CONNECT,REC_GESTURE,LOOP_GESTURE,ERASE_GESTURE,VIEW,BASE_SOUND,ADDVOICE,ADDEFFECT,ADDFILTER,FXMENU,ROOTBUS,MIXFOLD,CYCLEFOLD,SYNFOLD,GENFOLD,FXFOLD,MASTERFOLD,TOCONTROLS,DICE,DICEBACK,ADDLAB,LABDEFAULT,RETAKE,LABROW=1260,LABTOGGLE=1270,PICK=1300,PAD=1350,NODE=1400,BUS=1450,TAB=1500};
+enum {PREV=1200,NEXT,LIST,FILEMENU,RECORD,ROLL,TRACE,AUDIO_MENU,HOME_ROOT,RECIPE,ADDNODE,DUPLICATE,REMOVE,ASSIGN,CONNECT,REC_GESTURE,LOOP_GESTURE,ERASE_GESTURE,VIEW,BASE_SOUND,ADDVOICE,ADDEFFECT,ADDFILTER,FXMENU,ROOTBUS,MIXFOLD,CYCLEFOLD,SYNFOLD,GENFOLD,FXFOLD,MASTERFOLD,TOCONTROLS,DICE,DICEBACK,ADDLAB,LABDEFAULT,RETAKE,BASE_TOGGLE,LABROW=1260,LABTOGGLE=1270,PICK=1300,PAD=1350,NODE=1400,BUS=1450,TAB=1500};
 constexpr const wchar_t* letters=L"ASDFGHJKL";
 struct Hit {int id=-1,x=0,y=0,w=0,h=0;bool slider=false;};
 struct UI {
@@ -118,7 +118,7 @@ struct UI {
     if(!local)dirty=true;
    }
   }
-  int state[]={deviceRevision,tuningKey,bio.recording,bio.failed,m.liveInput,csvActive(),page,channel,selected,linking,lit,hover,drag.id,labPick[channel],labFrom,labTo,
+  int state[]={m.spatial.baseSound,deviceRevision,tuningKey,bio.recording,bio.failed,m.liveInput,csvActive(),page,channel,selected,linking,lit,hover,drag.id,labPick[channel],labFrom,labTo,
    mixFold,synFold,fxIndex,fxFold,masterFold,rollFlash>0,rolledBack,dice.past.empty(),
    m.preset,m.running,m.length,m.frames>1,m.writing,m.loop,
    int(m.recordMask),m.frozen[channel],m.loopState[channel],garden.count,host.recording(),host.pending(),
@@ -363,7 +363,8 @@ struct UI {
    case PREV:habitatSelect(m.index(ECO)-1);break;
    case NEXT:habitatSelect(m.index(ECO)+1);break;
    case LIST:page=3;break;
-   case BASE_SOUND:k=popup(presets,NPRE,m.preset,820,544);if(k>=0)select(k);break;
+   case BASE_TOGGLE:m.spatial.baseSound=!m.spatial.baseSound;host.dirty();break;
+   case BASE_SOUND:k=popup(presets,NPRE,m.preset,890,544);if(k>=0)select(k);break;
    case FILEMENU:{const wchar_t* files[]={L"Open preset...",L"Save preset...",full?L"Exit full screen    F11":L"Full screen    F11"};k=popup(files,host.plugin()?2:3,-1,x,66);if(k==2)fullscreen();else if(k>=0)file(k==1);break;}
    case TRACE:{auto rev=m.revision.load();trace();if(rev!=m.revision){bio.disconnect(m);change(BIO_CSV,0);deviceRevision++;}break;}
    case KEY:k=popup(keys,12,m.index(KEY),x,y);if(k>=0)change(KEY,k/11.f);break;
@@ -750,7 +751,12 @@ struct UI {
   if(synFold==2)settings(p,{PROG,PROGTIME,LFOSEC,WALK,FADE,BPM},320);
   p.line(700,485,1116,485,edgeCol);
   p.text(L"BASE SOUND",701,524,12,mint,0,1);
-  button(p,BASE_SOUND,824,505,292,38,presets[m.preset]);p.down(1095,524);
+  bool baseOn=m.spatial.baseSound;
+  p.box(801,514,38,20,10,baseOn?0xff387765:edgeCol,hover==BASE_TOGGLE?light:0xff42655a);
+  p.dot(baseOn?829:811,524,7,baseOn?mint:muted);
+  p.text(baseOn?L"ON":L"OFF",848,524,11,baseOn?mint:gold,0,1);
+  bind(BASE_TOGGLE,696,505,181,38);
+  button(p,BASE_SOUND,889,505,227,38,presets[m.preset]);p.down(1095,524);
  }
  void rackPanel(Painter& p){
   int t=rack[fxIndex];
@@ -851,7 +857,7 @@ struct UI {
   g.DrawBezier(&pen,58,41,57,51,66,60,56,60);
   for(int j:{-1,1})for(int k=1;k<4;k++)p.line(56+j*(3+k),41,56+j*(4+k*3),46-k*.5f,0xff82b6a4);
   int env=m.index(ECO);DWORD ink=worlds[env].glow;
-  p.text(L"Micelio",85,32,28,light);p.text(L"ECOSYSTEMS   /   4.3.1",87,56,11,0xffd5bf98);
+  p.text(L"Micelio",85,32,28,light);p.text(L"ECOSYSTEMS   /   4.3.2",87,56,11,0xffd5bf98);
   button(p,PREV,268,20,40,44,L"‹",0,25);
   p.face(314,20,209,44,6,0xff101b19,tint(panel,ink,hover==LIST?.21f:.08f),tint(panel,ink,.41f));
   p.text(habitat[env],418,42,15,ink,1,1);bind(LIST,314,20,209,44);
@@ -893,9 +899,8 @@ struct UI {
    int note=m.pad(i),x=43+89*i;bool hot=lit==i;
    p.box(x,624,82,55,6,0xff080e0c);
    p.face(x,621,82,55,6,hot?mint:hover==i+PAD?0xff516c62:0xff364944,hot?0xff68ac98:0xff1e2d29,hot?mint:0xff52645c);
-   p.line(x+28,621,x+54,621,i<3?0xff96dfcf:i<6?0xffe7bc8b:0xffb6afe9,2);
-   p.text(wstring(keys[note%12])+num(note/12-1),x+41,639,14,hot?bg:light,1,1);
-   p.text(wstring(1,letters[i]),x+41,660,12,hot?bg:muted,1);
+   p.box(x+1,622,80,53,5,0x00000000,0xffd68c54);
+   p.text(wstring(keys[note%12])+num(note/12-1),x+41,649,14,hot?bg:light,1,1);
    bind(PAD+i,x,621,82,55);
   }
   p.line(864,601,864,675,edgeCol);slider(p,GAIN,L"Volume",889,611,222);
@@ -1003,10 +1008,10 @@ struct UI {
   GdiplusStartupInput input;
   if(GdiplusStartup(&token,&input,nullptr)!=Ok)return false;
   fonts=new Fonts;garden.update(m,.05f);
-  WNDCLASSW wc{};wc.hInstance=module;wc.lpfnWndProc=proc;wc.lpszClassName=L"MicelioSynthUI431";wc.hCursor=LoadCursor(nullptr,IDC_ARROW);wc.hIcon=LoadIconW(module,MAKEINTRESOURCEW(1));RegisterClassW(&wc);
+  WNDCLASSW wc{};wc.hInstance=module;wc.lpfnWndProc=proc;wc.lpszClassName=L"MicelioSynthUI432";wc.hCursor=LoadCursor(nullptr,IDC_ARROW);wc.hIcon=LoadIconW(module,MAKEINTRESOURCEW(1));RegisterClassW(&wc);
   DWORD style=(parent?WS_CHILD:WS_OVERLAPPED|WS_THICKFRAME|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX|WS_MAXIMIZEBOX)|WS_VISIBLE;
   RECT r{0,0,W,H};AdjustWindowRect(&r,style,FALSE);
-  return CreateWindowW(wc.lpszClassName,L"Micelio 4.3.1  /  Sound Ecosystems",style,parent?0:CW_USEDEFAULT,parent?0:CW_USEDEFAULT,r.right-r.left,r.bottom-r.top,parent,nullptr,module,this)!=nullptr;
+  return CreateWindowW(wc.lpszClassName,L"Micelio 4.3.2  /  Sound Ecosystems",style,parent?0:CW_USEDEFAULT,parent?0:CW_USEDEFAULT,r.right-r.left,r.bottom-r.top,parent,nullptr,module,this)!=nullptr;
  }
 };
 }

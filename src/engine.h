@@ -12,6 +12,17 @@ struct Voice {float phase=0,duo=0,speed=0,detune=0,age=0,att=0,fall=0,amp=0,pan=
 #include "spacefx.h"
 class Engine {
  SpaceFX spaceFX;
+ // Keep the mixer and modulation running when isolating the mapped voices.
+ // A bit per bus means that duplicate assignments never multiply its level.
+ unsigned included=0;
+ float focusGain[CHANNELS]{};
+ unsigned sources()const{
+  if(m.spatial.baseSound)return (1u<<CHANNELS)-1;
+  unsigned mask=0;
+  for(int n=0;n<N;n++)if(m.used(n))
+   mask|=1u<<m.soundFor(n,m.spatial.get(n));
+  return mask;
+ }
  Model& m;
  FieldPlayer sampler;Tuning tuning;
  float fs=48000,dt=1.f/48000,table[8193]{},v[NP]{},meter=0,go=0,mute=1;
@@ -116,9 +127,10 @@ class Engine {
   }
  }
  void control(float tempo){
-  spaceFX.update(m,32*dt,on);
   unsigned change=m.shuffle;
   if(change&1)return; // A UI update in flight can wait one control block.
+  included=sources();
+  spaceFX.update(m,32*dt,on);
   if(change!=lastShuffle){
    lastShuffle=change;netTick=0;
    // Let held harmonies make room for the new key, leaving the stereo
@@ -189,6 +201,8 @@ public:
  Network net;
  explicit Engine(Model& model):m(model){for(int i=0;i<=8192;i++)table[i]=float(std::sin(tau*i/8192));}
  void prepare(double sr){
+  included=sources();
+  for(int i=0;i<CHANNELS;i++)focusGain[i]=float((included>>i)&1);
   fs=sr;spaceFX.init(fs);dt=1/fs;net={};netTick=0;period=max(1,int(fs/32/180));
   const float len[]={.05311,.06137,.07129,.07907,.09157,.10181,.11549,.12983};
   for(int i=0;i<8;i++)fd[i].init(int(sr*len[i])|1);
@@ -299,6 +313,11 @@ public:
    float l=0,r=0,auxL=0,auxR=0;
    Pair capture{};
    for(int i=0;i<CHANNELS;i++){
+    float target=float((included>>i)&1);
+    float& focus=focusGain[i];
+    if(focus!=target){
+     focus+=std::clamp(target-focus,-dt*40,dt*40);
+    }
     if(i>=5&&!mixer.audible[i]){
      if(spaceFX.active){float a=0,b=0;spaceFX.place(i,a,b);}
      continue;
@@ -307,6 +326,7 @@ public:
     if(mixer.audible[i])b=laboratories[i].process(b,v,spectrum,sine);
     b=mixer.strip(i,b,v[BRIGHT]);
     float level=i==MANUAL?v[vol(i)]:v[vol(i)]*go*(i<4?gain[i]:1.f),pos=i<4?balance[i]:0;
+    level*=focus; // before panning, FX sends and reverse capture
     float al=b.l*level*(1-max(0.f,pos)),ar=b.r*level*(1+min(0.f,pos));
     if(spaceFX.active)spaceFX.place(i,al,ar);
     l+=al;r+=ar;

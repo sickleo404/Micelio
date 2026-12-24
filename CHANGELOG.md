@@ -1,5 +1,10 @@
 # Micelio release history
 
+## 4.3.2
+- Copper key outlines follow the A–L mapping across scale, root and octave changes.
+- The Base Sound switch in Synth isolates mixer voices assigned to nodes with a 25 ms fade.
+- Presets and VST3 state remember the switch. Earlier presets retain the full mix.
+
 ## 4.3.1
 - Replaces the withdrawn Windows Spatial Sound experiment in 4.3.0 with built-in equal-power stereo panning.
 - Independent pan and distance gains per node, smoother motion and clearer left/right placement with effects.

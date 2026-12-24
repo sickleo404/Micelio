@@ -14,7 +14,7 @@ The first command builds dist/Micelio.exe and the Micelio.vst3 bundle. Pass exe 
 
 ```bash
 mkdir -p build
-for test in testfield testlab testspace testpan testdice testeco studiotest check; do
+for test in testfield testlab testspace testpan testbase testdice testeco studiotest check; do
   g++ -O3 -std=c++17 "src/$test.cpp" -o "build/$test" && "build/$test" || exit 1
 done
 x86_64-w64-mingw32-g++-win32 -std=c++17 -I. -static src/smoke.cpp -lole32 -o build/host.exe
@@ -35,7 +35,7 @@ Build src/testflow.cpp using the same options as src/testwin.cpp. Run it in a wr
 
 ## Spatial state
 
-Spatial banks use tags 0x4243494d and 0x4343494d (with WAV). The original fixed state is followed by 88 bytes of spatial settings and then the optional length-prefixed WAV. Unvisited maps use the original bank format. No automation IDs were reassigned. The spatial DSP test checks directional levels, distance, reflections, bypass and malformed state. The Windows space test checks both tools and shared nodes.
+Spatial banks use tags 0x4243494d and 0x4343494d (with WAV). The original fixed state is followed by 88 bytes of spatial settings and then the optional length-prefixed WAV. The second word stores the map visit flag in bit 0 and node-only mode in bit 1. Unvisited maps with Base Sound on use the original bank format. Run testbase for routing and backward compatibility. No automation IDs were reassigned. The spatial DSP test checks directional levels, distance, reflections, bypass and malformed state. The Windows space test checks both tools and shared nodes.
 
 ## Stereo panning
 

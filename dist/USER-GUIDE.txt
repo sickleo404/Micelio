@@ -1,8 +1,8 @@
-Micelio 4.3.1 — User guide
+Micelio 4.3.2 — User guide
 
 Micelio is a generative ambient synthesizer for Windows x64, available as a portable app and a VST3 instrument. You play it by moving nodes on a living network. A single gesture can change the pulse of a bass line, stretch a delay or scan through a field recording. Leave the network growing to hear the sound evolve on its own.
 
-Download the Windows app (https://github.com/sickleo404/Micelio/releases/download/v4.3.1/Micelio-4.3.1-Windows.zip) · App and VST3 (https://github.com/sickleo404/Micelio/releases/download/v4.3.1/Micelio-4.3.1-Windows-VST3.zip) · All releases and checksums (https://github.com/sickleo404/Micelio/releases)
+Download the Windows app (https://github.com/sickleo404/Micelio/releases/download/v4.3.2/Micelio-4.3.2-Windows.zip) · App and VST3 (https://github.com/sickleo404/Micelio/releases/download/v4.3.2/Micelio-4.3.2-Windows-VST3.zip) · All releases and checksums (https://github.com/sickleo404/Micelio/releases)
 
 
 
@@ -23,10 +23,18 @@ Playing the keyboard
 In the Windows app, drag a window edge to resize, maximize it or press F11. The interface redraws at the available pixel resolution and keeps its proportions. The 88-key keyboard appears in full screen, when maximized or with at least 1160 × 800 pixels inside the window. Smaller windows and the plugin retain the nine scale pads.
 
 - Click a white or black key from A0 through C8. Hold the mouse button and slide across the keyboard to play a run.
-- Hold several A–L keys for a chord. Letter markers show the current scale mapping. The Octave buttons transpose the letter keys by up to two octaves either way.
+- Hold several A–L keys for a chord. Copper outlines mark the nine notes mapped to those keys, from left to right. The outlines follow Root, Scale and Octave. The Octave buttons transpose the letter keys by up to two octaves either way.
 - Enable Sustain to hold released notes. Switch it off to let them fade. Leaving the window releases the keys and pedal.
 - Drag Attack, Release or Velocity up or down, or use the mouse wheel. Attack shapes the next note, Release sets the fade after lifting the key and Velocity sets the strength of new notes. Imported WAV grains retain their own duration envelope.
 - These are live session controls. To balance this instrument against the rest of the mix, select Manual notes in Mixer.
+
+Listening to nodes only
+
+In Synth, turn Base Sound off to fade out mixer voices without a node. Each voice assigned to a current node stays in the mix, including nodes with Orbit off. Turn Base Sound on to restore the full mix. Both modes respect mixer power, mute and solo. Delay and reverb tails decay naturally.
+
+For example, to hear only Drums and Arpeggio, keep two nodes and choose those voices under Audio source in the head view. Enable Spatial ON for moving stereo placement, or leave it off for the normal mixer pan. Add a Manual notes node if you want to play the keyboard or hear imported samples. If all audible voices already have nodes, both switch positions sound the same.
+
+The switch is stored in presets and VST3 state. Older presets open with Base Sound on. Use 4.3.2 or newer to open a preset saved with Base Sound off.
 
 Playing the roots
 
@@ -48,7 +56,7 @@ Press Start and click the head profile on the left. With Spatial ON, the map con
 - Adjust distance. Moving out along a radius lowers the level and adds reflections. Front and rear at equal distance and horizontal angle have the same stereo balance. This is a stereo map without rear speaker simulation.
 - Automate movement. Each row has an independent Orbit switch. Select a dot or row to change period and direction. Dragging pauses that orbit until release. Reset orbit restores one node and Reset space restores the whole map.
 - Route sources. Auto follows instrument and per-channel effect assignments. WAV nodes use Manual notes and global nodes use a voice based on their slot. For multiple nodes sharing a voice, Micelio calculates each node's left and right levels separately and mixes their contributions. Equal opposing placements can center the same voice. Assign one voice per node for the most distinct movement.
-- Switch tools. Both tools share nodes. Root positions, connections and gesture recordings remain independent of spatial movement. A green light on the rail indicates active panning. Root modulation of master pan and stereo width pauses while panning is active. Spatial OFF restores the original mix.
+- Switch tools. Both tools share nodes. Root positions, connections and gesture recordings remain independent of spatial movement. A green light on the rail indicates active panning. Root modulation of master pan and stereo width pauses while panning is active. Spatial OFF restores regular mixer panning. Base Sound still controls which voices are heard.
 - Save your setup. Presets and VST3 state store assignments, angles, distances and motion. Presets created in 4.2 and 4.3 remain compatible.
 
 Eight habitats

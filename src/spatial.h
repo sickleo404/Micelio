@@ -19,10 +19,12 @@ struct Orbit {
  }
 };
 struct RoomState {
- uint32_t enabled=0,visited=0;
+ // The second word was a 0/1 visited flag in 4.2 and 4.3.1.
+ enum : uint32_t { Visited=1, NodesOnly=2 };
+ uint32_t enabled=0,flags=0;
  uint64_t node[N]{};
  bool valid()const{
-  if(enabled>1||visited>1)return false;
+  if(enabled>1||(flags&~(Visited|NodesOnly)))return false;
   for(auto a:node){
    Orbit o=Orbit::unpack(a);
    if(o.pack()!=a||o.radius>100||o.source>CHANNELS||o.period<4||o.period>180)return false;
@@ -32,17 +34,18 @@ struct RoomState {
 };
 struct Spatial {
  std::atomic<uint64_t> node[N]{};
- std::atomic<bool> enabled{false},visited{false};
+ std::atomic<bool> enabled{false},visited{false},baseSound{true};
  std::atomic<int> held{-1};
  Orbit get(int i)const{return Orbit::unpack(node[i]);}
- void reset(){enabled=false;visited=false;for(int i=0;i<N;i++)node[i]=Orbit::initial(i).pack();}
+ void reset(){baseSound=true;enabled=false;visited=false;for(int i=0;i<N;i++)node[i]=Orbit::initial(i).pack();}
  RoomState save()const{
-  RoomState r;r.enabled=enabled;r.visited=visited;
+  RoomState r;r.enabled=enabled;r.flags=(visited?RoomState::Visited:0u)|(baseSound?0u:RoomState::NodesOnly);
   for(int i=0;i<N;i++)r.node[i]=node[i];
   return r;
  }
  void load(const RoomState& r){
   for(int i=0;i<N;i++)node[i]=r.node[i];
-  visited=bool(r.visited);enabled=bool(r.enabled);
+  visited=bool(r.flags&RoomState::Visited);enabled=bool(r.enabled);
+  baseSound=!(r.flags&RoomState::NodesOnly);
  }
 };

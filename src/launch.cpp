@@ -7,7 +7,7 @@ int main(){
  assert(CreateProcessA("Micelio.exe",nullptr,nullptr,nullptr,FALSE,0,nullptr,nullptr,&si,&pi));
  HWND hwnd=nullptr;
  for(int i=0;i<200;i++){
-  hwnd=FindWindowA("MicelioSynthUI431",nullptr);
+  hwnd=FindWindowA("MicelioSynthUI432",nullptr);
   if(hwnd){DWORD pid=0;GetWindowThreadProcessId(hwnd,&pid);if(pid==pi.dwProcessId)break;hwnd=nullptr;}
   Sleep(100);
  }

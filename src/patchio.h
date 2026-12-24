@@ -3,7 +3,7 @@
 // length-prefixed WAV payload, in both .micelio files and VST3 streams.
 template<class Write>inline bool writeBank(Model::State state,SamplePtr sample,Write write,const RoomState* room=nullptr){
  if(sample)state.tag=0x4143494d;
- bool spatial=room&&room->visited;
+ bool spatial=room&&room->flags;
  if(spatial)state.tag=sample?0x4343494d:0x4243494d;
  if(!write(&state,sizeof state)||(spatial&&!write(room,sizeof *room)))return false;
  if(!sample)return true;

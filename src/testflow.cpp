@@ -26,6 +26,23 @@ int main(){
   click(258,643);click(56,644);assert(!m.pedal&&u.octave==0);
   u.press(372,645);u.move(372,605);ReleaseCapture();assert(m.keyDial[0]>.3f);
   click(871,111);assert(u.page==1);
+  assert(u.hit(818,524).id==BASE_TOGGLE&&u.hit(935,524).id==BASE_SOUND);
+  assert(m.spatial.baseSound);click(818,524);assert(!m.spatial.baseSound);
+  assert(u.surface->Save(L"NodesOnly.png",&png,nullptr)==Ok);
+  click(818,524);assert(m.spatial.baseSound);
+  auto sound=m.save();
+  for(int scale=0;scale<7;scale++){
+   m.p[MINORSCALE]=scale==6;m.p[SCALE]=min(scale,5)/5.f;
+   for(int octave=-2;octave<=2;octave++){
+    u.octave=octave;
+    for(int n=21;n<=108;n++){
+     bool expected=false;
+     for(int j=0;j<9;j++)if(m.pad(j)+12*octave==n)expected=true;
+     assert(u.mappedKey(n)==expected);
+    }
+   }
+  }
+  u.octave=0;assert(m.restore(sound,sizeof sound));u.ready=false;u.drawFrame();
   click(1000,639);assert(fabsf(m.p[GAIN]-.5f)<.01f);
   POINT wheel=u.view.device(1000,639);ClientToScreen(h,&wheel);
   float old=m.p[GAIN];

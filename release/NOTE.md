@@ -1,12 +1,9 @@
-## Micelio 4.3.1 — Stereo panning
+## Micelio 4.3.2 — Copper keys and node-only listening
 
-This release replaces 4.3.0. Micelio now pans the sound directly in the Windows app, the VST3 and stereo recordings. No Windows spatial renderer or DTS license is required.
+**Keyboard.** Copper outlines mark the nine notes mapped to A–L. They move with Root, Scale and Octave. The keyboard shortcuts still work and the compact pads retain their note names.
 
-1. Choose a stereo output. For the clearest comparison, turn off Windows mono audio and any virtual surround processing.
-2. Press **Start**, select the head icon and turn on **Spatial ON**.
-3. Pick one audible voice under **Audio source**. Turn off **Orbit** and drag the dot from the far left to the far right. Enable Orbit to automate the movement.
-4. Distance controls level and reflections. Each node has its own pan and distance gains. If multiple nodes play the same voice on opposite sides, the mix may sound centered.
+**Synth → Base Sound.** Turn the switch off to hear only mixer voices assigned to current nodes. Change a node's Audio source to bring a different voice into the mix. Reverb and delay tails fade naturally. Turn the switch back on to restore the full mix.
 
-Root positions, presets and parameter IDs are preserved. The map controls stereo placement. It does not simulate discrete front and rear speakers.
+The switch works with panning on or off. If every audible voice already has a node, switching off will sound the same. To play the keyboard in this mode, assign Manual notes to a node. Older presets open with Base Sound on. Save a new copy in 4.3.2 to remember the off setting.
 
-[Read the guide](https://github.com/sickleo404/Micelio/blob/v4.3.1/README.md)
+[Keyboard and switch preview](https://github.com/sickleo404/Micelio/blob/v4.3.2/docs/keyboard.png) · [User guide](https://github.com/sickleo404/Micelio/blob/v4.3.2/README.md)
