@@ -1,0 +1,17 @@
+name: Descrizione della prima versione pubblica
+on:
+  push:
+    branches: [main]
+    paths: ['release/NOTE.md']
+permissions:
+  contents: write
+jobs:
+  descrizione:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: gh release edit v4.0 --notes-file release/NOTE.md
+        env:
+          GH_TOKEN: ${{ github.token }}
