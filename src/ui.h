@@ -20,6 +20,8 @@ struct Host {
  virtual void dirty(){}
  virtual bool recording(){return false;}
  virtual void record(HWND){}
+ virtual bool pending(){return false;}
+ virtual bool canClose(HWND){return true;}
  virtual void audioMenu(HWND){}
  virtual bool audioProblem(){return false;}
  virtual bool plugin(){return false;}
@@ -45,12 +47,14 @@ struct UI {
  // A fixed logical canvas keeps hit-testing independent of screen size.
  struct Viewport{
   int x=0,y=0,w=W,h=H;
-  void fit(int a,int b){
-   double scale=std::min(double(a)/W,double(b)/H);
-   w=max(1,int(W*scale+.5));h=max(1,int(H*scale+.5));x=(a-w)/2;y=(b-h)/2;
+  int height=H;
+  void fit(int a,int b,bool expanded=false){
+   height=expanded?800:H;
+   double scale=std::min(double(a)/W,double(b)/height);
+   w=max(1,int(W*scale+.5));h=max(1,int(height*scale+.5));x=(a-w)/2;y=(b-h)/2;
   }
-  POINT logical(int a,int b)const{return {MulDiv(a-x,W,w),MulDiv(b-y,H,h)};}
-  POINT device(int a,int b)const{return {x+MulDiv(a,w,W),y+MulDiv(b,h,H)};}
+  POINT logical(int a,int b)const{return {MulDiv(a-x,W,w),MulDiv(b-y,height,h)};}
+  POINT device(int a,int b)const{return {x+MulDiv(a,w,W),y+MulDiv(b,h,height)};}
  } view;
  bool full=false,windowDrag=false,ready=false;
  WINDOWPLACEMENT saved{sizeof(WINDOWPLACEMENT)};
@@ -80,13 +84,17 @@ struct UI {
  int wheelId=-1,wheelRemainder=0;
  int meterBars=-1,lastFrame=-1,lastHead=-1;
  uint32_t lastPoint=0;
- template<class Fn>void patch(int x,int y,int w,int h,Fn fn){
-  for(int line=y;line<y+h;line++){
-   int offset=4*(line*W+x);
-   memcpy(pixels.data()+offset,backdrop.data()+offset,w*4);
+ int pw=0,ph=0;
+ float sx=1,sy=1;
+ // Render only dirty logical rectangles, directly into physical pixels.
+ template<class Fn>void patch(int x,int y,int w,int h,Fn fn,bool restore=true){
+  int l=int(x*sx),t=int(y*sy),r=min(pw,int(ceilf((x+w)*sx))),b=min(ph,int(ceilf((y+h)*sy)));
+  if(restore)for(int line=t;line<b;line++){
+   int offset=4*(line*pw+l);
+   memcpy(pixels.data()+offset,backdrop.data()+offset,(r-l)*4);
   }
-  Bitmap tile(w,h,W*4,PixelFormat32bppPARGB,pixels.data()+4*(y*W+x));
-  Graphics g(&tile);g.TranslateTransform(float(-x),float(-y));
+  Bitmap tile(r-l,b-t,pw*4,PixelFormat32bppPARGB,pixels.data()+4*(t*pw+l));
+  Graphics g(&tile);g.TranslateTransform(float(-l),float(-t));g.ScaleTransform(sx,sy);
   g.SetSmoothingMode(SmoothingModeAntiAlias);g.SetTextRenderingHint(TextRenderingHintAntiAliasGridFit);
   Painter p{g,fonts};fn(p);
  }
@@ -110,7 +118,7 @@ struct UI {
   int state[]={deviceRevision,tuningKey,bio.recording,bio.failed,m.liveInput,csvActive(),page,channel,selected,linking,lit,hover,drag.id,labPick[channel],labFrom,labTo,
    mixFold,synFold,fxIndex,fxFold,masterFold,rollFlash>0,rolledBack,dice.past.empty(),
    m.preset,m.running,m.length,m.frames>1,m.writing,m.loop,
-   int(m.recordMask),m.frozen[channel],m.loopState[channel],garden.count,host.recording(),
+   int(m.recordMask),m.frozen[channel],m.loopState[channel],garden.count,host.recording(),host.pending(),
    host.audioProblem(),page==3&&m.index(ECO)==DECAY?step(m.erosion,100):0,m.p[AMOUNT]<.001f,m.p[IDENTITY]<.001f};
   static_assert(sizeof(state)<=sizeof(indicators));
   if(memcmp(indicators,state,sizeof state)){memcpy(indicators,state,sizeof state);dirty=true;}
@@ -118,14 +126,16 @@ struct UI {
   return dirty;
  }
  void drawFrame(){
-  if(!surface){
-   pixels.resize(W*H*4);
-   surface=std::make_unique<Bitmap>(W,H,W*4,PixelFormat32bppPARGB,pixels.data());
+  if(!surface||pw!=view.w||ph!=view.h){
+   surface.reset();ready=false;pw=view.w;ph=view.h;
+   pixels.resize(size_t(pw)*ph*4);
+   surface=std::make_unique<Bitmap>(pw,ph,pw*4,PixelFormat32bppPARGB,pixels.data());
   }
+  sx=float(pw)/W;sy=float(ph)/view.height;
   bool refresh=panelsChanged();
   if(refresh){
    controls.clear();caching=true;
-   {Graphics g(surface.get());paint(g);}
+   {Graphics g(surface.get());g.ScaleTransform(sx,sy);paint(g);}
    caching=false;backdrop=pixels;meterBars=-1;
   }
   for(auto& c:controls){
@@ -151,31 +161,26 @@ struct UI {
   int bars=int(ceilf(37*sqrtf(m.level.load())));
   if(meterBars!=bars){
    meterBars=bars;
-   Bitmap tile(226,18,W*4,PixelFormat32bppPARGB,pixels.data()+4*(656*W+887));
-   Graphics g(&tile);g.TranslateTransform(-887.f,-656.f);Painter p{g,fonts};
-   meter(p,bars);
+   patch(887,656,226,18,[&](Painter& p){meter(p,bars);});
   }
-  Bitmap tile(638,351,W*4,PixelFormat32bppPARGB,pixels.data()+4*(139*W+25));
-  Graphics g(&tile);g.TranslateTransform(-25.f,-139.f);
-  g.SetSmoothingMode(SmoothingModeAntiAlias);g.SetTextRenderingHint(TextRenderingHintAntiAliasGridFit);
-  GardenPixels raster{reinterpret_cast<DWORD*>(pixels.data())};Painter p{g,fonts,&raster};network(p);ready=true;
+  patch(25,139,638,351,[&](Painter& p){
+   GardenPixels raster{reinterpret_cast<DWORD*>(pixels.data()),pw,sx,sy};
+   p.fast=&raster;network(p);
+  },false);
+  ready=true;
  }
  void present(HDC dc,RECT area){
   if(!ready||!windowDrag){timer();drawFrame();}
-  BITMAPINFO info{};auto& b=info.bmiHeader;b.biSize=sizeof(b);b.biWidth=W;b.biHeight=-H;
+  BITMAPINFO info{};auto& b=info.bmiHeader;b.biSize=sizeof(b);b.biWidth=pw;b.biHeight=-ph;
   b.biPlanes=1;b.biBitCount=32;b.biCompression=BI_RGB;
   if(view.x||view.y||area.right>view.w||area.bottom>view.h){
    ExcludeClipRect(dc,view.x,view.y,view.x+view.w,view.y+view.h);
    FillRect(dc,&area,(HBRUSH)GetStockObject(BLACK_BRUSH));SelectClipRgn(dc,nullptr);
   }
-  if(view.w==W&&view.h==H)SetDIBitsToDevice(dc,view.x,view.y,W,H,0,0,0,H,pixels.data(),&info,DIB_RGB_COLORS);
-  else{
-   SetStretchBltMode(dc,HALFTONE);SetBrushOrgEx(dc,0,0,nullptr);
-   StretchDIBits(dc,view.x,view.y,view.w,view.h,0,0,W,H,pixels.data(),&info,DIB_RGB_COLORS,SRCCOPY);
-  }
+  SetDIBitsToDevice(dc,view.x,view.y,pw,ph,0,0,0,ph,pixels.data(),&info,DIB_RGB_COLORS);
  }
 
- Hit hits[96]{},drag{};int nHits=0;
+ Hit hits[256]{},drag{};int nHits=0;
  Pt grab{},downAt{};
  bool moving=false;
  bool previousRecord=false;
@@ -195,6 +200,7 @@ struct UI {
  }
  void announce(int first,int last){for(int i=first;i<last;i++)if(i<RUN||i>BYPASS)host.edit(i,m.p[i],0);host.dirty();}
  void toggle(){if(host.plugin()&&m.index(SYNC))change(SYNC,0);change(RUN,!m.running);}
+#include "keyboard.h"
  void play(int i){m.touch=m.pad(i);lit=i;age=.27f;}
  void select(int idx){m.load((idx+NPRE)%NPRE);announce(0,SEED+1);announce(MINORSCALE,MINORSCALE+1);}
  void habitatSelect(int idx){
@@ -274,7 +280,7 @@ struct UI {
   }else return;
   host.dirty();
  }
- void bind(int id,int x,int y,int w,int h,bool slider=false){if(nHits<96)hits[nHits++]={id,x,y,w,h,slider};}
+ void bind(int id,int x,int y,int w,int h,bool slider=false){if(nHits<256)hits[nHits++]={id,x,y,w,h,slider};}
  Hit hit(int x,int y)const{
   if(y>=139&&y<490&&x>=25&&x<=663){
    int id=-1;float best=26;
@@ -443,7 +449,13 @@ struct UI {
  }
  void press(int x,int y){
   SetFocus(win);auto h=hit(x,y);int id=h.id;
-  if(id>=LABROW&&id<LABROW+LAB_COUNT){
+  if(id>=PIANO){
+   drag=h;SetCapture(win);keyDown(9,id-PIANO);
+  }else if(id>=ATTACK_DIAL&&id<=VELOCITY_DIAL){
+   drag=h;SetCapture(win);dialStart=m.keyDial[id-ATTACK_DIAL];dialY=y;
+  }else if(id==PEDAL){m.pedal=!m.pedal;ready=false;}
+  else if(id==OCT_DOWN||id==OCT_UP){octave=std::clamp(octave+(id==OCT_UP?1:-1),-2,2);ready=false;}
+  else if(id>=LABROW&&id<LABROW+LAB_COUNT){
    labFrom=labTo=id-LABROW;labPick[channel]=decodeOrder(m.index(chain(channel)))[labFrom];
    drag=h;SetCapture(win);
   }else if(id>=NODE&&id<NODE+N){
@@ -464,6 +476,8 @@ struct UI {
  void move(int x,int y){
   hover=drag.id>=0?drag.id:hit(x,y).id;SetCursor(LoadCursor(nullptr,hover>=0?IDC_HAND:IDC_ARROW));
   int id=drag.id;if(id<0)return;
+  if(id>=PIANO){int k=hit(x,y).id;if(k>=PIANO)keyDown(9,k-PIANO);else keyUp(9);return;}
+  if(id>=ATTACK_DIAL){m.keyDial[id-ATTACK_DIAL]=unit(dialStart+(dialY-y)*.006f);ready=false;return;}
   if(labFrom>=0){
    labTo=x<682||x>913||y<203||y>542?labFrom:std::clamp((y-219)/43,0,LAB_COUNT-1);
    InvalidateRect(win,nullptr,FALSE);return;
@@ -486,6 +500,7 @@ struct UI {
  }
  void endDrag(){
   int id=drag.id;drag={};if(id<0)return;
+  if(id>=ATTACK_DIAL){if(id>=PIANO)keyUp(9);return;}
   if(labFrom>=0){reorder();labFrom=labTo=-1;InvalidateRect(win,nullptr,FALSE);return;}
   if(id>=NODE){
    if(!moving)return;
@@ -813,7 +828,7 @@ struct UI {
   g.DrawBezier(&pen,58,41,57,51,66,60,56,60);
   for(int j:{-1,1})for(int k=1;k<4;k++)p.line(56+j*(3+k),41,56+j*(4+k*3),46-k*.5f,0xff82b6a4);
   int env=m.index(ECO);DWORD ink=worlds[env].glow;
-  p.text(L"Micelio",85,32,28,light);p.text(L"ECOSYSTEMS   /   4.0.1",87,56,11,0xffd5bf98);
+  p.text(L"Micelio",85,32,28,light);p.text(L"ECOSYSTEMS   /   4.1.0",87,56,11,0xffd5bf98);
   button(p,PREV,268,20,40,44,L"‹",0,25);
   p.face(314,20,209,44,6,0xff101b19,tint(panel,ink,hover==LIST?.21f:.08f),tint(panel,ink,.41f));
   p.text(habitat[env],418,42,15,ink,1,1);bind(LIST,314,20,209,44);
@@ -821,7 +836,7 @@ struct UI {
   button(p,TRACE,669,20,109,44,m.liveInput?L"Sensor":m.length?L"CSV data":L"Simulated",m.liveInput||m.length?2:0);
   if(!host.plugin())button(p,AUDIO_MENU,792,20,82,44,L"Audio",host.audioProblem()?3:0);
   if(host.plugin())button(p,SYNC,889,20,91,44,L"DAW",m.index(SYNC)?2:0);
-  else button(p,RECORD,889,20,91,44,host.recording()?L"Stop WAV":L"●  REC",host.recording()?3:0);
+  else button(p,RECORD,889,20,91,44,host.recording()?L"■  Stop":host.pending()?L"Save…":L"●  REC",host.recording()?3:0);
   button(p,RUN,994,20,142,44,m.running?L"■   Stop":L"▶   Start",1,16);
   p.casing(24,84,640,486,54);
   button(p,NETWORK,40,97,96,30,m.index(NETWORK)?L"Net ON":L"Net OFF",m.index(NETWORK)?2:0);
@@ -845,13 +860,13 @@ struct UI {
   }
   if(page==7)samplePanel(p);else if(page==8)bioPanel(p);else if(page==9)tuningPanel(p);else if(page==0)rootPanel(p);else if(page==1)synth(p);else if(page==2)filters(p);
   else if(page==4)mixerPanel(p);else if(page==5)rackPanel(p);else if(page==6)labPanel(p);else habitats(p);
-  p.casing(24,585,1112,106);
+  p.casing(24,585,1112,wide()?197:106);
   button(p,TAB+7,215,592,146,24,L"Samples",page==7?2:0,12);
   button(p,TAB+8,371,592,142,24,L"Biodata",page==8?2:0,12);
   button(p,TAB+9,523,592,153,24,L"Tuning",page==9?2:0,12);
   p.text(L"MANUAL NOTES",43,605,11,mint,0,1);
   p.text(L"Keys A – L",835,605,12,muted,2);
-  for(int i=0;i<9;i++){
+  if(wide())keyboard(p);else for(int i=0;i<9;i++){
    int note=m.pad(i),x=43+89*i;bool hot=lit==i;
    p.box(x,624,82,55,6,0xff080e0c);
    p.face(x,621,82,55,6,hot?mint:hover==i+PAD?0xff516c62:0xff364944,hot?0xff68ac98:0xff1e2d29,hot?mint:0xff52645c);
@@ -895,8 +910,14 @@ struct UI {
    POINT a=u->view.logical(x,y);x=a.x;y=a.y;
   }
   switch(msg){
+   case WM_GETMINMAXINFO:
+    if(!u->host.plugin()){reinterpret_cast<MINMAXINFO*>(lp)->ptMinTrackSize={760,490};return 0;}break;
+   case WM_DPICHANGED:
+    if(!u->host.plugin()&&!u->full){auto r=(RECT*)lp;SetWindowPos(h,nullptr,r->left,r->top,r->right-r->left,r->bottom-r->top,SWP_NOZORDER|SWP_NOACTIVATE);}return 0;
    case WM_SIZE:
-    if(wp!=SIZE_MINIMIZED){u->view.fit(LOWORD(lp),HIWORD(lp));InvalidateRect(h,nullptr,FALSE);}return 0;
+    if(wp!=SIZE_MINIMIZED){int w=LOWORD(lp),b=HIWORD(lp);
+     bool was=u->wide();u->view.fit(w,b,!u->host.plugin()&&(u->full||wp==SIZE_MAXIMIZED||(w>=1160&&b>=800)));
+     if(was&&!u->wide())u->releaseKeys();u->ready=false;InvalidateRect(h,nullptr,FALSE);}return 0;
    case WM_ENTERSIZEMOVE:u->windowDrag=true;return 0;
    case WM_EXITSIZEMOVE:u->windowDrag=false;u->stamp=Clock::now();InvalidateRect(h,nullptr,FALSE);return 0;
 
@@ -926,6 +947,9 @@ struct UI {
    case WM_MOUSEWHEEL:{
     POINT pt{x,y};ScreenToClient(h,&pt);pt=u->view.logical(pt.x,pt.y);auto q=u->hit(pt.x,pt.y);
     if(q.id!=u->wheelId){u->wheelId=q.id;u->wheelRemainder=0;}
+    if(q.id>=ATTACK_DIAL&&q.id<=VELOCITY_DIAL){
+     auto& v=u->m.keyDial[q.id-ATTACK_DIAL];v=unit(v+GET_WHEEL_DELTA_WPARAM(wp)/6000.f);u->ready=false;return 0;
+    }
     if(!q.slider)return 0;
     int i=q.id,delta=GET_WHEEL_DELTA_WPARAM(wp);
     float amount=delta/float(WHEEL_DELTA*100);
@@ -941,9 +965,12 @@ struct UI {
     InvalidateRect(h,nullptr,FALSE);return 0;}
    case WM_KEYDOWN:if(!(lp&(1<<30))){
     if(wp==VK_F11||(wp==VK_ESCAPE&&u->full))u->fullscreen();else if(wp==VK_SPACE)u->toggle();else if(wp==VK_ESCAPE)u->linking=-1;
-    else if(wp>='A'&&wp<='Z'){auto pos=wcschr(letters,wchar_t(wp));if(pos)u->play(int(pos-letters));}
+    else if(wp>='A'&&wp<='Z'){auto pos=wcschr(letters,wchar_t(wp));if(pos){int j=int(pos-letters);if(u->wide())u->keyDown(j,u->m.pad(j)+12*u->octave);else u->play(j);}}
    }return 0;
-   case WM_DESTROY:u->bio.capture(false);u->bio.disconnect(u->m);u->bio.closeOut();KillTimer(h,1);u->win=nullptr;if(!u->host.plugin())PostQuitMessage(0);return 0;
+   case WM_KEYUP:if(wp>='A'&&wp<='Z'){auto pos=wcschr(letters,wchar_t(wp));if(pos)u->keyUp(int(pos-letters));}return 0;
+   case WM_KILLFOCUS:u->releaseKeys();return 0;
+   case WM_CLOSE:if(!u->host.canClose(h))return 0;break;
+   case WM_DESTROY:u->releaseKeys();u->bio.capture(false);u->bio.disconnect(u->m);u->bio.closeOut();KillTimer(h,1);u->win=nullptr;if(!u->host.plugin())PostQuitMessage(0);return 0;
   }
   return DefWindowProcW(h,msg,wp,lp);
  }
@@ -951,10 +978,10 @@ struct UI {
   GdiplusStartupInput input;
   if(GdiplusStartup(&token,&input,nullptr)!=Ok)return false;
   fonts=new Fonts;garden.update(m,.05f);
-  WNDCLASSW wc{};wc.hInstance=module;wc.lpfnWndProc=proc;wc.lpszClassName=L"MicelioSynthUI401";wc.hCursor=LoadCursor(nullptr,IDC_ARROW);wc.hIcon=LoadIconW(module,MAKEINTRESOURCEW(1));RegisterClassW(&wc);
-  DWORD style=(parent?WS_CHILD:WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX|WS_MAXIMIZEBOX)|WS_VISIBLE;
+  WNDCLASSW wc{};wc.hInstance=module;wc.lpfnWndProc=proc;wc.lpszClassName=L"MicelioSynthUI410";wc.hCursor=LoadCursor(nullptr,IDC_ARROW);wc.hIcon=LoadIconW(module,MAKEINTRESOURCEW(1));RegisterClassW(&wc);
+  DWORD style=(parent?WS_CHILD:WS_OVERLAPPED|WS_THICKFRAME|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX|WS_MAXIMIZEBOX)|WS_VISIBLE;
   RECT r{0,0,W,H};AdjustWindowRect(&r,style,FALSE);
-  return CreateWindowW(wc.lpszClassName,L"Micelio 4.0.1  /  Sound Ecosystems",style,parent?0:CW_USEDEFAULT,parent?0:CW_USEDEFAULT,r.right-r.left,r.bottom-r.top,parent,nullptr,module,this)!=nullptr;
+  return CreateWindowW(wc.lpszClassName,L"Micelio 4.1.0  /  Sound Ecosystems",style,parent?0:CW_USEDEFAULT,parent?0:CW_USEDEFAULT,r.right-r.left,r.bottom-r.top,parent,nullptr,module,this)!=nullptr;
  }
 };
 }

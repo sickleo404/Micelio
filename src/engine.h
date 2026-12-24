@@ -8,7 +8,7 @@
 #endif
 namespace mc {
 #include "sampler.h"
-struct Voice {float phase=0,duo=0,speed=0,detune=0,age=0,att=0,fall=0,amp=0,pan=0,color=0;int kind=0;};
+struct Voice {float phase=0,duo=0,speed=0,detune=0,age=0,att=0,fall=0,amp=0,pan=0,color=0;int kind=0,key=-1;};
 class Engine {
  Model& m;
  FieldPlayer sampler;Tuning tuning;
@@ -44,7 +44,7 @@ class Engine {
   }
   net.cells[0].notes[0]=0;
  }
- void add(int note,int kind,float weight,float x,float color){
+ void add(int note,int kind,float weight,float x,float color,int key=-1){
   float f=hz(note);if(f>fs*.45)return;
   auto* q=&voices[0];
   for(auto& u:voices){if(u.amp<=0){q=&u;break;}if(u.amp<q->amp)q=&u;}
@@ -56,8 +56,9 @@ class Engine {
   float speed=f*dt;
   float atk=kind==1?1.7f+2*color:kind==3?.024f:.018f+color*.095f;
   float decay=kind==1?4.4f+color*2.7f:kind==3?1.8f:1.04f+color*1.6f;
+  if(key>=0)atk=m.keyTime(0);
   if(kind==1){atk*=std::exp2(4*(v[PADATT]-.5f));decay*=std::exp2(3*(v[PADREL]-.5f));}
-  *q={0,0,speed,speed*(1+.004f*(color-.33f)),0,dt/atk,float(std::exp(-dt/decay)),weight,x,color,kind};
+  *q={0,0,speed,speed*(1+.004f*(color-.33f)),0,dt/atk,float(std::exp(-dt/decay)),weight,x,color,kind,key};
   if(kind!=1)m.lastHz=f;
  }
  void growth(float d){
@@ -168,6 +169,14 @@ class Engine {
   for(int i=0;i<8;i++)fd[i].delay(fs*(.00087f+.00082f*sin1(lf[i%6]*(i%3+2)+i*.183f)));
   if(sampler.wave){double pos=sampler.scan+v[FIELD_POS];m.playPosition=float(pos-floor(pos));}
   int event=m.bioNote.exchange(-1);if(event>=0&&on)midi(event,m.bioVelocity);
+  for(int bank=0;bank<2;bank++){
+   auto bits=m.strike[bank].exchange(0);
+   while(bits){
+    int n=64*bank+__builtin_ctzll(bits);bits&=bits-1;
+    midi(n,(1+126*m.keyDial[2])/127.f,n);
+   }
+  }
+  for(auto& u:voices)if(u.key>=0&&!m.down[u.key]&&!m.pedal){u.key=-1;u.fall=float(std::exp(-dt/m.keyTime(1)));}
   int pad=m.touch.exchange(-1);if(pad>=0)midi(pad,.85f);
   float low=hz(harmony.pitch(0)+12*(m.index(BASSOCT)-1));while(low<25)low*=2;
   if(!base)base=low;
@@ -200,14 +209,14 @@ public:
   cut=1-std::exp(-dt*38000);dc=1-std::exp(-dt*114);damp=1-std::exp(-dt*14400);
   ramp=1-std::exp(-dt*2.4);slew=1-std::exp(-dt*40);
  }
- void midi(int pitch,float amp){
+ void midi(int pitch,float amp,int key=-1){
   if(cold){cold=false;mixer.prime(m);for(int i=0;i<NP;i++)v[i]=m.p[i];}
   tuning.set(m.p);TuningScope scope(tuning);
   if(m.index(FIELD_ON)){
    sampler.sync(m);
    if(sampler.wave){sampler.start(v,fs,hz(pitch)/hz(60),amp);return;}
   }
-  add(pitch,3,.145f*amp,.31f*sin1(pitch*.191f),.58f);}
+  add(pitch,3,.145f*amp,.31f*sin1(pitch*.191f),.58f,key);}
  void process(float* left,float* right,int count,bool run,float tempo=1){
 #ifdef __SSE2__
   // Avoid subnormal slowdowns in decaying filters, restore the DAW's state.
@@ -220,7 +229,7 @@ public:
   tuning.set(m.p);TuningScope scope(tuning);sampler.sync(m);
   // Silence before the first note must not advance any oscillator or random stream.
   if(cold){
-   if(!run&&m.touch<0){std::fill_n(left,count,0.f);std::fill_n(right,count,0.f);m.running=false;m.level=0;return;}
+   if(!run&&m.touch<0&&!m.strike[0]&&!m.strike[1]){std::fill_n(left,count,0.f);std::fill_n(right,count,0.f);m.running=false;m.level=0;return;}
    cold=false;mixer.prime(m);
    for(int i=0;i<NP;i++)v[i]=m.p[i];
    space=v[ROOM];send=v[ECHO];feedback=.25f+.43f*send;rate=v[RATE];drift=v[DRIFT];
@@ -247,7 +256,7 @@ public:
     auto& previous=priorVoice[&u-voices];
     previous={out*(1-u.pan),out*(1+u.pan)};
     bus.l+=previous.l;bus.r+=previous.r;
-    u.age+=u.att;u.amp*=u.fall;if(u.amp<.00007f)u.amp=0;
+    u.age+=u.att;if(u.key<0)u.amp*=u.fall;if(u.amp<.00007f)u.amp=0;
     u.phase+=u.speed;u.duo+=u.detune;if(u.phase>=1)u.phase-=1;if(u.duo>=1)u.duo-=1;
    }
    for(int c=1;c<=4;c++)if(c!=3){

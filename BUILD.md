@@ -26,3 +26,9 @@ With a display and audio output, run test.exe in Windows or Wine from a writable
 ## State compatibility
 
 The 822 parameters retain IDs 0–781 from 3.5. Network destinations are separate from legacy normalized values. The seven-effect order uses indices 0–5039. A length-prefixed WAV follows the fixed state when present. Older files are identified by version and length. Keep backups before migrating projects. Audio loops are rebuilt at playback and can use around 80 MB per instance. Control updates run every 32 samples.
+
+## MP3 support and playback window tests
+
+Run `bash build-mp3.sh` before packaging. The Sources ZIP includes the unmodified LAME 3.100 source in build/lame.tgz. A Git checkout fetches the same archive with curl and verifies the SHA-256 digest. The script uses GNU Make and the MinGW-w64 C compiler to build a replaceable encoder DLL. Keep the DLL alongside Micelio.exe. The executable can still export WAV without it.
+
+Build src/testflow.cpp using the same options as src/testwin.cpp. Run it in a writable directory with the encoder DLL, a working output device and no other Micelio windows. It checks F11, restoration, the 88-key layout, small and 4K surfaces, cancellation of the save dialog, both export formats and Unicode paths.

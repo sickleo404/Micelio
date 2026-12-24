@@ -166,6 +166,11 @@ struct Pt {
 };
 enum {AUTOMATIC,LOCKED,BROKEN};
 struct Model {
+ std::atomic<bool> pedal{false},down[128]{};
+ std::atomic<uint64_t> strike[2]{{0},{0}};
+ std::atomic<float> keyDial[3]{{.1f},{.5f},{.85f}};
+ float keyTime(int i)const{float v=keyDial[i];return i?.03f+3.88f*v*v:.004f+2*v*v;}
+
  std::atomic<float> p[NP]{},samples[CAP]{},pulse[N]{},level{0},lastHz{0},signal{0};
  std::atomic<unsigned> shuffle{0}; // UI publication counter, outside the saved format
  std::atomic<unsigned> labReload{0},recapture[CHANNELS]{};

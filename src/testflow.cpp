@@ -12,6 +12,19 @@ int main(){
   assert(u.full&&u.view.w>0&&u.view.h>0);
   auto click=[&](int x,int y){auto pt=u.view.device(x,y);LPARAM l=MAKELPARAM(pt.x,pt.y);
    SendMessageW(h,WM_LBUTTONDOWN,MK_LBUTTON,l);SendMessageW(h,WM_LBUTTONUP,0,l);UpdateWindow(h);};
+  assert(u.wide()&&u.pw==u.view.w&&u.ph==u.view.h);
+  int keys=0;for(int j=0;j<u.nHits;j++)if(u.hits[j].id>=UI::PIANO)keys++;
+  assert(keys==88);
+  assert(u.hit(49,751).id==UI::PIANO+21&&u.hit(63,696).id==UI::PIANO+22&&u.hit(1104,751).id==UI::PIANO+108);
+  click(190,644);assert(u.octave==1);
+  click(258,643);assert(m.pedal);
+  SendMessageW(h,WM_KEYDOWN,'A',0);SendMessageW(h,WM_KEYDOWN,'F',0);
+  assert(m.down[m.pad(0)+12]&&m.down[m.pad(3)+12]);u.drawFrame();
+  CLSID png={0x557cf406,0x1a04,0x11d3,{0x9a,0x73,0x00,0x00,0xf8,0x1e,0xf3,0x2e}};
+  assert(u.surface->Save(L"Keyboard.png",&png,nullptr)==Ok);
+  SendMessageW(h,WM_KEYUP,'A',0);SendMessageW(h,WM_KEYUP,'F',0);
+  click(258,643);click(56,644);assert(!m.pedal&&u.octave==0);
+  u.press(372,645);u.move(372,605);ReleaseCapture();assert(m.keyDial[0]>.3f);
   click(871,111);assert(u.page==1);
   click(1000,639);assert(fabsf(m.p[GAIN]-.5f)<.01f);
   POINT wheel=u.view.device(1000,639);ClientToScreen(h,&wheel);
@@ -23,7 +36,22 @@ int main(){
   if(s){assert(IsZoomed(h));ShowWindow(h,SW_RESTORE);}
   GetWindowRect(h,&after);assert(EqualRect(&before,&after));
  }
- puts("Fullscreen, restore, scaled input OK");
+ puts("Fullscreen, restore, keyboard, scaled input OK");
+ assert(!u.wide());
+ u.view.fit(776,492);u.drawFrame();assert(!u.wide()&&u.pw<=776&&u.ph<=492);
+ u.view.fit(3840,2160,true);u.drawFrame();
+ assert(u.pw>3000&&u.ph==2160);u.view.fit(W,H);u.drawFrame();
+ assert(d->init());d->record(h);assert(d->recording());Sleep(500);
+ SetTimer(h,73,125,[](HWND w,UINT,UINT_PTR id,DWORD){
+  auto dlg=GetLastActivePopup(w);
+  if(dlg&&dlg!=w){KillTimer(w,id);PostMessageW(dlg,WM_COMMAND,IDCANCEL,0);}
+ });
+ d->record(h);assert(!d->recording());d->closeDevice();assert(d->pending()&&d->rec.size>0);
+ for(bool mp3:{false,true}){
+  Bounce job{d->takePath,mp3?L"Test.mp3":L"Test.wav",mp3,int(d->rec.rate)};
+  assert(job.run(h));
+ }
+ d->clearTake();puts("Native 4K rendering, immediate recording, WAV and MP3 export OK");
  for(int i=0;i<8;i++){u.habitatSelect(i);u.page=i%7;u.drawFrame();u.drawFrame();}
  u.habitatSelect(0);u.page=1;for(int z=0;z<80;z++)u.garden.update(m,.02f);u.drawFrame();
  CLSID png={0x557cf406,0x1a04,0x11d3,{0x9a,0x73,0x00,0x00,0xf8,0x1e,0xf3,0x2e}};

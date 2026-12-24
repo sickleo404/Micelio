@@ -104,7 +104,7 @@ struct Landscape {
  }
  void draw(){
   auto state=p.g.Save();if(!p.fast)p.g.SetClip(RectF(x,y,w,h),CombineModeIntersect);
-  if(p.fast){for(int j=139;j<490;j++)p.fast->span(j,25,663,tint(c.sky,c.horizon,(j-139)/351.f));}
+  if(p.fast){for(int j=p.fast->y0;j<p.fast->y1;j++)p.fast->span(j,p.fast->x0,p.fast->x1,tint(c.sky,c.horizon,(j-p.fast->y0)/float(p.fast->y1-p.fast->y0)));}
   else{LinearGradientBrush fill(PointF(x,y),PointF(x,y+h),Color(c.sky),Color(c.horizon));
   p.g.FillRectangle(&fill,x,y,w,h);}
   if(id==FLOOR){
@@ -171,7 +171,7 @@ struct Landscape {
   }
   if(!small){
    DWORD shade=alpha(c.shadow,id==FLOOR?74:57);
-   if(p.fast){for(int j=139;j<490;j++)p.fast->span(j,25,663,shade);}
+   if(p.fast){for(int j=p.fast->y0;j<p.fast->y1;j++)p.fast->span(j,p.fast->x0,p.fast->x1,shade);}
    else{SolidBrush dark(shade);p.g.FillRectangle(&dark,x,y,w,h);}
   }
   for(int j=0;j<(small?33:124);j++){

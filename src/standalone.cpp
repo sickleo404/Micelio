@@ -1,6 +1,7 @@
 #include "audio.h"
 int WINAPI wWinMain(HINSTANCE dll,HINSTANCE,LPWSTR,int){
- mc::module=dll;SetProcessDPIAware();CoInitialize(nullptr);int result=0;
+ mc::module=dll;auto dpi=(BOOL(WINAPI*)(HANDLE))GetProcAddress(GetModuleHandleW(L"user32.dll"),"SetProcessDpiAwarenessContext");
+ if(!dpi||!dpi((HANDLE)-4))SetProcessDPIAware();CoInitialize(nullptr);int result=0;
  {
   auto desktop=std::make_unique<mc::Desktop>();mc::UI ui(*desktop);
   if(!ui.open())result=2;

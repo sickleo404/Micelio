@@ -10,3 +10,4 @@
 *.log
 .env
 __pycache__/
+/dist/libmp3lame.dll

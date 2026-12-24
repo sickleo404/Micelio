@@ -2,7 +2,7 @@
 
 Micelio is a generative ambient synthesizer for Windows x64, available as a portable app and a VST3 instrument. You play it by moving nodes on a living network. A single gesture can change the pulse of a bass line, stretch a delay or scan through a field recording. Leave the network growing to hear the sound evolve on its own.
 
-**[Download the Windows app](https://github.com/sickleo404/Micelio/releases/download/v4.0.1/Micelio-4.0.1-Windows.zip)** · **[App and VST3](https://github.com/sickleo404/Micelio/releases/download/v4.0.1/Micelio-4.0.1-Windows-VST3.zip)** · [All releases and checksums](https://github.com/sickleo404/Micelio/releases)
+**[Download the Windows app](https://github.com/sickleo404/Micelio/releases/download/v4.1.0/Micelio-4.1.0-Windows.zip)** · **[App and VST3](https://github.com/sickleo404/Micelio/releases/download/v4.1.0/Micelio-4.1.0-Windows-VST3.zip)** · [All releases and checksums](https://github.com/sickleo404/Micelio/releases)
 
 ![Biodata readings alongside the live network in Micelio](docs/biodata.png)
 
@@ -15,6 +15,18 @@ Micelio is a generative ambient synthesizer for Windows x64, available as a port
 5. Choose **File → Save preset** to keep your setup. Use **REC** in the top bar to record audio instead.
 
 Try **File → Open preset**. In **Dew**, a 16-second gesture moves the delay. In **Lichens**, node 7 changes the melody's grains. **Tide** combines waves, drums and reverse playback. The **Random** folder contains four more examples.
+
+## Playing the keyboard
+
+![The 88-key keyboard and performance controls](docs/keyboard.png)
+
+In the Windows app, drag a window edge to resize, maximize it or press **F11**. The interface redraws at the available pixel resolution and keeps its proportions. The 88-key keyboard appears in full screen, when maximized or with at least 1160 × 800 pixels inside the window. Smaller windows and the plugin retain the nine scale pads.
+
+- Click a white or black key from A0 through C8. Hold the mouse button and slide across the keyboard to play a run.
+- Hold several **A–L** keys for a chord. Letter markers show the current scale mapping. The **Octave** buttons transpose the letter keys by up to two octaves either way.
+- Enable **Sustain** to hold released notes. Switch it off to let them fade. Leaving the window releases the keys and pedal.
+- Drag **Attack**, **Release** or **Velocity** up or down, or use the mouse wheel. Attack shapes the next note, Release sets the fade after lifting the key and Velocity sets the strength of new notes. Imported WAV grains retain their own duration envelope.
+- These are live session controls. To balance this instrument against the rest of the mix, select **Manual notes** in Mixer.
 
 ## Playing the roots
 
@@ -123,7 +135,7 @@ Set A4 between 400 and 480 Hz. Choose 5 to 53 equal divisions of the octave (EDO
 
 - **Gestures → Record** captures up to 60 seconds of node movements.
 - **File → Save preset** stores the network, gestures, effects, imported CSV data and WAV in a .micelio file. Keep a backup when resaving older files.
-- **REC** records the stereo mix to a 24-bit WAV in the standalone app. Stop recording before closing.
+- **REC** starts capturing the standalone stereo mix immediately. Press the same button again to stop. Select a folder, a filename and either **WAV** (24-bit at the output rate) or **MP3** (320 kbps). Cancel keeps the take available under **Save…**. Save it before starting a new take. A temporary WAV needs about 1 GB per hour at 48 kHz. Stop before the 4 GB WAV limit. Keep **libmp3lame.dll** next to the executable. MP3 export uses [LAME 3.100](https://lame.sourceforge.io/) under the LGPL. See Licenses/LAME.txt and the Sources ZIP for the license and corresponding source.
 - **Record MIDI** captures the Biodata note stream separately.
 
 ## Windows and VST3

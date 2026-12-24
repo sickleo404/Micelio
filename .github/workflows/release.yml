@@ -44,6 +44,3 @@ jobs:
             "release/Micelio-$version-Windows.zip" \
             "release/Micelio-$version-Windows-VST3.zip" \
             "release/Micelio-$version-Sources.zip"
-          if [ "$version" = "4.0.1" ]; then
-            gh release edit v4.0 --title "Micelio 4.0" --notes-file docs/4.0.md
-          fi

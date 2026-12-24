@@ -217,7 +217,7 @@ public:
  }
  tresult getClassInfo2(int32 i,PClassInfo2* info)override{
   if(i||!info)return kInvalidArgument;
-  *info=PClassInfo2(cid,PClassInfo::kManyInstances,kVstAudioEffectClass,"Micelio",0,"Instrument|Synth","Micelio","4.0.1",kVstVersionString);return kResultOk;
+  *info=PClassInfo2(cid,PClassInfo::kManyInstances,kVstAudioEffectClass,"Micelio",0,"Instrument|Synth","Micelio","4.1.0",kVstVersionString);return kResultOk;
  }
  tresult createInstance(FIDString cls,FIDString iid,void** out)override{
   if(!out||!cls||!iid)return kInvalidArgument;*out=nullptr;if(memcmp(cls,cid,16))return kNoInterface;
@@ -227,6 +227,6 @@ public:
 extern "C" {
 BOOL WINAPI DllMain(HINSTANCE dll,DWORD reason,LPVOID){if(reason==DLL_PROCESS_ATTACH)mc::module=dll;return TRUE;}
 __declspec(dllexport) bool InitDll(){return true;}
-__declspec(dllexport) bool ExitDll(){UnregisterClassW(L"MicelioSynthUI401",mc::module);return true;}
+__declspec(dllexport) bool ExitDll(){UnregisterClassW(L"MicelioSynthUI410",mc::module);return true;}
 __declspec(dllexport) IPluginFactory* GetPluginFactory(){return new Factory;}
 }

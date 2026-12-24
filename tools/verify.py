@@ -23,11 +23,13 @@ for name in names:
         if z.testzip() or len(set(z.namelist())) != len(z.namelist()):
             raise SystemExit('Invalid archive')
         if 'Sources' in name:
-            for file in list(Path('src').glob('*')) + [Path('build.sh'), Path('make_zips.py')]:
+            if hashlib.sha256(z.read('build/lame.tgz')).hexdigest() != 'ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e':
+                raise SystemExit('Incorrect encoder source')
+            for file in list(Path('src').glob('*')) + [Path('build.sh'), Path('build-mp3.sh'), Path('make_zips.py')]:
                 if file.is_file() and z.read(file.as_posix()) != file.read_bytes():
                     raise SystemExit('Source differs from tag '+str(file))
         else:
-            if not z.read('Micelio.exe').startswith(b'MZ') or z.read('USER-GUIDE.txt') != Path('USER-GUIDE.txt').read_bytes():
+            if not z.read('libmp3lame.dll').startswith(b'MZ') or not z.read('Micelio.exe').startswith(b'MZ') or z.read('USER-GUIDE.txt') != Path('USER-GUIDE.txt').read_bytes():
                 raise SystemExit('Check executable and guide')
             plugin = 'Micelio.vst3/Contents/x86_64-win/Micelio.vst3'
             if ('VST3' in name) != (plugin in z.namelist()):

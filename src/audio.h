@@ -108,6 +108,7 @@ struct AudioPriority {
  AudioPriority(){if(!id)SetThreadPriority(GetCurrentThread(),THREAD_PRIORITY_ABOVE_NORMAL);}
  ~AudioPriority(){if(id)AvRevertMmThreadCharacteristics(id);}
 };
+#include "export.h"
 struct Desktop:Host {
  Recorder rec;Engine synth{model};OutputFormat format;
  static constexpr unsigned block=512;
@@ -116,15 +117,55 @@ struct Desktop:Host {
  bool legacy=false,usingWave=false;unsigned latency=120,actual=0;
  bool recording()override{return rec.active;}
  bool audioProblem()override{return !alive||rec.failed;}
- void record(HWND h) override{
-  if(recording()){
-   rec.stop();
-   if(rec.failed){MessageBoxW(h,L"Writing stopped. Check the WAV file and free disk space.",L"Micelio",MB_ICONWARNING);rec.failed=false;}
-   return;
+ wstring takePath;
+ bool busy=false;
+ bool pending()override{return !recording()&&!takePath.empty();}
+ void clearTake(){DeleteFileW(takePath.c_str());takePath.clear();rec.failed=false;}
+ bool canClose(HWND h)override{
+  if(busy)return false;
+  if(recording())record(h);
+  if(!pending())return true;
+  int answer=MessageBoxW(h,L"Save the recording before closing? Choose No to discard it.",L"Micelio",MB_YESNOCANCEL|MB_ICONQUESTION);
+  if(answer==IDYES)record(h);
+  if(answer==IDNO)clearTake();
+  return !pending();
+ }
+ void record(HWND h)override{
+  if(busy)return;
+  if(takePath.empty()){
+   if(!alive){MessageBoxW(h,L"Reopen the output from the Audio menu.",L"Micelio",MB_ICONWARNING);return;}
+   wchar_t dir[MAX_PATH+1]{},tmp[MAX_PATH+1]{};
+   DWORD n=GetTempPathW(MAX_PATH,dir);
+   if(n&&n<MAX_PATH-14&&GetTempFileNameW(dir,L"Mic",0,tmp)){
+    if(rec.start(openDisk(tmp,L"wb"),format.rate)){takePath=tmp;return;}
+    DeleteFileW(tmp);
+   }
+   MessageBoxW(h,L"Cannot start recording. Check your temporary folder and free space.",L"Micelio",MB_ICONWARNING);return;
   }
-  if(!alive){MessageBoxW(h,L"Reopen the output from the Audio menu.",L"Micelio",MB_ICONWARNING);return;}
-  wchar_t file[pathCapacity]=L"Micelio.wav";if(!choose(h,file,true,true))return;
-  if(!rec.start(openDisk(file,L"wb"),format.rate))MessageBoxW(h,L"Cannot create the WAV file.",L"Micelio",MB_ICONWARNING);
+  busy=true;
+  rec.stop();
+  if(rec.failed)MessageBoxW(h,L"Capture was interrupted. Save the available audio now.",L"Micelio",MB_ICONWARNING);
+  wchar_t file[pathCapacity]=L"Micelio";
+  OPENFILENAMEW p{sizeof(p)};p.hwndOwner=h;p.lpstrFile=file;p.nMaxFile=pathCapacity;
+  p.lpstrTitle=L"Save recording";
+  p.lpstrFilter=L"WAV · 24-bit stereo (*.wav)\0*.wav\0MP3 · 320 kbps stereo (*.mp3)\0*.mp3\0\0";
+  p.nFilterIndex=1;p.Flags=OFN_NOCHANGEDIR|OFN_PATHMUSTEXIST|OFN_EXPLORER;
+  if(GetSaveFileNameW(&p)){
+   wstring target=file;
+   bool mp3=p.nFilterIndex==2;
+   if(target.size()>=4){
+    auto ext=target.c_str()+target.size()-4;
+    if(!_wcsicmp(ext,L".mp3")||!_wcsicmp(ext,L".wav"))target.resize(target.size()-4);
+   }
+   target+=mp3?L".mp3":L".wav";
+   if(GetFileAttributesW(diskPath(target.c_str()).c_str())==INVALID_FILE_ATTRIBUTES||
+      MessageBoxW(h,(L"Replace "+target+L"?").c_str(),L"Micelio",MB_YESNO|MB_DEFBUTTON2)==IDYES){
+    Bounce job{takePath,target,mp3,int(rec.rate)};
+    if(job.run(h))clearTake();
+    else MessageBoxW(h,L"Could not export. Check the destination and free space. MP3 requires libmp3lame.dll beside Micelio.exe. Click Save to retry or choose WAV.",L"Micelio",MB_ICONWARNING);
+   }
+  }
+  busy=false;
  }
  void fill(BYTE* dest,unsigned count){
   float l[block],r[block];BYTE wav[block*6];
