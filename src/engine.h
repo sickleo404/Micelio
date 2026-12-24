@@ -10,7 +10,6 @@ namespace mc {
 #include "sampler.h"
 struct Voice {float phase=0,duo=0,speed=0,detune=0,age=0,att=0,fall=0,amp=0,pan=0,color=0;int kind=0,key=-1;};
 #include "spacefx.h"
-#include "objectmix.h"
 class Engine {
  SpaceFX spaceFX;
  Model& m;
@@ -156,10 +155,10 @@ class Engine {
   if(on)growth(d*tempo*speed*habitatAudio.clock);
   track(gateStep,dt*tempo*speed*gateHz(x[0])*(1+.6f*z[0]));
   track(depth,present(0)?unit(.82f*(1-y[0])+.25f*z[0]):0);
-  track(pan,present(2)?(x[2]-.5f)*1.6f:0);
+  track(pan,!m.spatial.enabled&&present(2)?(x[2]-.5f)*1.6f:0);
   float q=unit(1-y[2]+z[2]*.32f);
   track(tone,present(2)?1-std::exp(-tau*dt*(220.f+16500.f*q*q)):1);
-  track(spread,present(4)?.12f+1.60f*x[4]:1);
+  track(spread,!m.spatial.enabled&&present(4)?.12f+1.60f*x[4]:1);
   track(space,unit(v[ROOM]+habitatAudio.room+(present(4)?(.5f-y[4])*.9f+.25f*z[4]:0)));
   track(send,present(3)?unit(v[ECHO]+(.5f-y[3])*.9f+.24f*z[3]):v[ECHO]);
   track(feedback,std::clamp(.25f+.43f*send+(present(3)?.16f*z[3]:0.f)+1.4f*(v[REGEN]-.5f),0.f,.84f));
@@ -221,7 +220,7 @@ public:
    if(sampler.wave){sampler.start(v,fs,hz(pitch)/hz(60),amp);return;}
   }
   add(pitch,3,.145f*amp,.31f*sin1(pitch*.191f),.58f,key);}
- void process(float* left,float* right,int count,bool run,float tempo=1,ObjectMix* objects=nullptr){
+ void process(float* left,float* right,int count,bool run,float tempo=1){
 #ifdef __SSE2__
   // Avoid subnormal slowdowns in decaying filters, restore the DAW's state.
   struct DenormalGuard{
@@ -300,17 +299,25 @@ public:
    float l=0,r=0,auxL=0,auxR=0;
    Pair capture{};
    for(int i=0;i<CHANNELS;i++){
-    if(i>=5&&!mixer.audible[i])continue;
+    if(i>=5&&!mixer.audible[i]){
+     if(spaceFX.active){float a=0,b=0;spaceFX.place(i,a,b);}
+     continue;
+    }
     Pair b=filters[i].process(mixer.loops[i].process(buses[i]),v+fx(i,0));
     if(mixer.audible[i])b=laboratories[i].process(b,v,spectrum,sine);
     b=mixer.strip(i,b,v[BRIGHT]);
     float level=i==MANUAL?v[vol(i)]:v[vol(i)]*go*(i<4?gain[i]:1.f),pos=i<4?balance[i]:0;
     float al=b.l*level*(1-max(0.f,pos)),ar=b.r*level*(1+min(0.f,pos));
-    float dry=objects?1-objects->split(i,.5f*(al+ar)):1;
     if(spaceFX.active)spaceFX.place(i,al,ar);
-    l+=dry*al;r+=dry*ar;
+    l+=al;r+=ar;
     if(i!=EVENTBUS){capture.l+=al;capture.r+=ar;}
-    auxL+=al*mixer.tracks[i].send;auxR+=ar*mixer.tracks[i].send;
+    // At hard pans, keep diffuse returns from masking the direct signal.
+    float feed=mixer.tracks[i].send;
+    if(spaceFX.active){
+     const auto& g=spaceFX.strip[i].current;
+     feed*=1-.68f*fabsf(g.left-g.right)/(g.left+g.right+.0001f);
+    }
+    auxL+=al*feed;auxR+=ar*feed;
    }
    clocked.capture(capture);
    gatePos+=gateStep;if(gatePos>=1)gatePos-=1;
@@ -341,10 +348,6 @@ public:
    auto limit=[](float x){return .965f*x/std::sqrt(1+x*x);};
    left[j]=limit((lowL-highL)*g);right[j]=limit((lowR-highR)*g);
    mixer.protect(left[j],right[j],v);
-   if(objects){
-    objects->bedL[j]=left[j];objects->bedR[j]=right[j];
-    objects->finish(j,tone,amp,cut,dc,g,mixer.comp*mixer.limited,left[j],right[j]);
-   }
    meter=max(meter*(1-4*dt),max(std::abs(left[j]),std::abs(right[j])));
   }
   if(meter<1.e-12f)meter=0;m.level=meter;

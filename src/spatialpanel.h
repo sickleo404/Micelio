@@ -76,7 +76,7 @@ void roomMove(int i,int x,int y){
 void roomPanel(Painter& p){
  int i=selected;auto o=m.spatial.get(i);int c=m.soundFor(i,o);
  DWORD col=colors[m.target(i)%10];
- p.text(L"SPATIAL AUDIO",701,162,12,mint,0,1);
+ p.text(L"STEREO PANNING",701,162,12,mint,0,1);
  button(p,ROOM_POWER,954,145,162,33,m.spatial.enabled?L"Spatial ON":L"Spatial OFF",m.spatial.enabled?2:0);
  p.dot(709,213,6,col);p.text(L"Node "+num(i+1),724,213,14,col,0,1);
  button(p,ASSIGN,824,194,292,37,dest[m.target(i)],2);p.down(1097,213);
@@ -90,13 +90,8 @@ void roomPanel(Painter& p){
  button(p,REMOVE,837,378,111,35,L"Delete",m.count()>1?3:4);
  button(p,ROOM_RESET,959,378,157,35,L"Reset orbit");
  p.line(700,434,1116,434,edgeCol);
- p.text(L"Drag a node around the listener to place its sound.",702,461,13,light);
- int status=host.spatialStatus();
- wstring info=host.plugin()?L"Stereo output  ·  spatial rendering by the DAW or plugin":
-  status==-2?L"Stereo  ·  Audio menu for Windows Spatial Sound":
-  status<0?L"Stereo fallback  ·  check Windows spatial sound settings":
-  L"Windows Spatial Sound  ·  "+num(status)+L" active objects";
- p.text(info,702,484,13,status==-1?gold:muted);
+ p.text(L"Drag left or right to pan. Move closer for more volume.",702,461,13,light);
+ p.text(L"Stereo output  ·  no external renderer required",702,484,13,muted);
  button(p,ROOM_ROW+N,700,510,416,34,L"Mixer  ·  "+wstring(buses[c]),2);
 }
 void toolRail(Painter& p){

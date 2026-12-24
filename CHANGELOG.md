@@ -1,9 +1,9 @@
 # Micelio release history
 
-## 4.3.0
-- Optional Windows Spatial Sound output in the standalone app with dynamic objects and a stereo bed.
-- Independent positions for nodes sharing a mixer voice, subject to available objects.
-- Active object count, stereo fallback status and stereo recording fold-down.
+## 4.3.1
+- Replaces the withdrawn Windows Spatial Sound experiment in 4.3.0 with built-in equal-power stereo panning.
+- Independent pan and distance gains per node, smoother motion and clearer left/right placement with effects.
+- Same stereo processing in the standalone app, VST3 and recorder.
 
 ## 4.2.0
 - Switch between roots and a stereo listening map with the same ten node slots.

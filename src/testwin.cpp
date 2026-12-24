@@ -73,11 +73,6 @@ int main(int argc,char** argv){
  }
  d->synth.prepare(48000);d->alive=true;m.p[RUN]=1;m.p[GROW]=1;
  float l[480],r[480];auto run=[&](int ticks){while(ticks--){d->synth.process(l,r,480,true);ui.garden.update(m,.01f);}};
- if(argc>1&&!strcmp(argv[1],"endpoint")){
-  d->preferSpatial=true;m.spatial.enabled=true;m.spatial.visited=true;
-  assert(d->init());Sleep(800);assert(d->alive);
-  printf("Windows objects: %d (-1 means stereo fallback)\n",int(d->objectCount));d->closeDevice();return 0;
- }
  if(argc>1&&!strcmp(argv[1],"space")){
   m.p[GROW]=0;run(30);screen(L"Roots42.png");auto base=m.anchor(0);
   click(45,205);assert(ui.roomView&&m.spatial.enabled);

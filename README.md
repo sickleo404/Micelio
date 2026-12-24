@@ -2,7 +2,7 @@
 
 Micelio is a generative ambient synthesizer for Windows x64, available as a portable app and a VST3 instrument. You play it by moving nodes on a living network. A single gesture can change the pulse of a bass line, stretch a delay or scan through a field recording. Leave the network growing to hear the sound evolve on its own.
 
-**[Download the Windows app](https://github.com/sickleo404/Micelio/releases/download/v4.3.0/Micelio-4.3.0-Windows.zip)** · **[App and VST3](https://github.com/sickleo404/Micelio/releases/download/v4.3.0/Micelio-4.3.0-Windows-VST3.zip)** · [All releases and checksums](https://github.com/sickleo404/Micelio/releases)
+**[Download the Windows app](https://github.com/sickleo404/Micelio/releases/download/v4.3.1/Micelio-4.3.1-Windows.zip)** · **[App and VST3](https://github.com/sickleo404/Micelio/releases/download/v4.3.1/Micelio-4.3.1-Windows-VST3.zip)** · [All releases and checksums](https://github.com/sickleo404/Micelio/releases)
 
 ![Biodata readings alongside the live network in Micelio](docs/biodata.png)
 
@@ -42,26 +42,14 @@ Click a node to open its controls. Its position controls two values. Move horizo
 
 ![The two-icon tool rail, listener, numbered sources and individual orbit switches](docs/spatial.png)
 
-Press **Start** and click the **head profile** on the left of the roots. The map opens with the listener facing **FRONT**. Try headphones. The spatial engine works on a stereo output using left/right level and timing differences, softer high frequencies behind the listener and short reflections.
+Press **Start** and click the **head profile** on the left. With **Spatial ON**, the map controls stereo panning directly in the app, VST3 and recordings. Use stereo headphones or speakers. For a clear test, disable mono audio and extra virtual surround processing.
 
-- **Place a source.** Drag a numbered dot around the listener. Move it inward for a closer sound, outward for less direct volume and a little more room. Dragging pauses that orbit until release.
-- **Move one source at a time.** Use the **Orbit** switch beside each source. Select its dot or row to change the period in seconds and direction. Orbits run during playback. **Reset orbit** restores one node and **Reset space** restores the whole map.
-- **Choose the sound.** Each dot shares its number and color with a root node. **Audio source** is the mixer voice that moves. In Auto, instrument and per-channel effect nodes follow their voice, WAV nodes use Manual notes and global controls such as Rhythm use a voice based on their slot. Pick a different voice to override this without reassigning the root. If a voice is silent, check its power, mute and solo settings in Mixer. Stereo mode averages the positions of nodes assigned to one voice. Native object mode routes them independently.
-- **Switch tools.** Click the roots icon to return. Add, duplicate or delete a node in either view. Its root position, links and gesture tape stay independent of spatial movement. A small green light on the rail means spatial audio is enabled. Choose **Spatial OFF** in the map for the original mix.
-- **Save your setup.** Presets and VST3 state store source assignments, angles, distances and motion. Earlier presets open with spatial audio off. After opening the map, save a new copy for Micelio 4.2.0 or later if you also use an older version.
-
-### Windows Spatial Sound in Micelio.exe
-
-The optional **Windows Spatial Sound** output uses the renderer selected by Windows. The app does not install a DTS codec, change the default device or select a system renderer on your behalf.
-
-1. In **Windows Settings → System → Sound**, choose the default playback device. Enable **Windows Sonic for Headphones** or **DTS Headphone:X** in its spatial sound settings. DTS requires compatible software and a license. Avoid adding another virtual surround processor to the same output.
-2. In the standalone app select **Audio → Windows Spatial Sound · Sonic / DTS** for this session. This restarts the output. Stop recording before switching.
-3. Open the head icon and enable **Spatial ON**. Press **Start** and check the number of active objects. Try a single audible voice with one orbit, then add a second node assigned to the same voice. Both positions now reach Windows separately when enough objects are available.
-4. If you see **Stereo fallback**, check your Windows output, then choose **Audio → Reopen default output**. Do the same if the device or renderer changes during playback. Choose **Stable** to return to regular stereo.
-
-Windows controls the native stream buffer. Each mapped node uses one mono object, up to ten. Nodes sharing a voice split its level. Unassigned voices, effects and voices without available objects stay in the front stereo bed. The object count indicates allocated positions, not how many voices are audible. Native output runs at 48 kHz. The VST3 remains a stereo instrument routed through its host. REC saves a stereo fold-down before Windows processing, without the DTS or Sonic headphone rendering.
-
-The native endpoint is experimental. Routing tests and the fallback path do not measure localization on a physical headset.
+- **Pan one voice.** Select an audible mixer voice under **Audio source**, turn its **Orbit** off and drag the dot left and right. Equal-power panning moves the signal between speakers. The center retains the source's stereo width. Hard pans reduce the shared FX send to keep the direction clear.
+- **Adjust distance.** Moving out along a radius lowers the level and adds reflections. Front and rear at equal distance and horizontal angle have the same stereo balance. This is a stereo map without rear speaker simulation.
+- **Automate movement.** Each row has an independent **Orbit** switch. Select a dot or row to change period and direction. Dragging pauses that orbit until release. **Reset orbit** restores one node and **Reset space** restores the whole map.
+- **Route sources.** Auto follows instrument and per-channel effect assignments. WAV nodes use Manual notes and global nodes use a voice based on their slot. For multiple nodes sharing a voice, Micelio calculates each node's left and right levels separately and mixes their contributions. Equal opposing placements can center the same voice. Assign one voice per node for the most distinct movement.
+- **Switch tools.** Both tools share nodes. Root positions, connections and gesture recordings remain independent of spatial movement. A green light on the rail indicates active panning. Root modulation of master pan and stereo width pauses while panning is active. **Spatial OFF** restores the original mix.
+- **Save your setup.** Presets and VST3 state store assignments, angles, distances and motion. Presets created in 4.2 and 4.3 remain compatible.
 
 ## Eight habitats
 

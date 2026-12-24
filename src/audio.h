@@ -5,7 +5,6 @@
 #include <mmdeviceapi.h>
 #include <mmsystem.h>
 #include <avrt.h>
-#include <spatialaudioclient.h>
 namespace mc {
 struct Recorder {
  static constexpr uint32_t capacity=1u<<22;
@@ -110,16 +109,12 @@ struct AudioPriority {
  ~AudioPriority(){if(id)AvRevertMmThreadCharacteristics(id);}
 };
 #include "export.h"
-#include "windowsobjects.h"
 struct Desktop:Host {
  Recorder rec;Engine synth{model};OutputFormat format;
  static constexpr unsigned block=512;
  HANDLE ready=CreateEventW(nullptr,TRUE,FALSE,nullptr),cancel=CreateEventW(nullptr,TRUE,FALSE,nullptr),thread=nullptr;
  std::atomic<bool> alive{false};std::atomic<unsigned> underruns{0};
- bool preferSpatial=false;
- std::atomic<int> objectCount{-1};
  bool legacy=false,usingWave=false;unsigned latency=120,actual=0;
- int spatialStatus()override{return preferSpatial?objectCount.load():-2;}
  bool recording()override{return rec.active;}
  bool audioProblem()override{return !alive||rec.failed;}
  wstring takePath;
@@ -172,47 +167,20 @@ struct Desktop:Host {
   }
   busy=false;
  }
- void fill(BYTE* dest,unsigned count,ObjectMix* objects=nullptr){
+ void fill(BYTE* dest,unsigned count){
   float l[block],r[block];BYTE wav[block*6];
   while(count){
    unsigned n=min(count,block);bool capture=rec.active;
-   synth.process(l,r,n,model.index(RUN),1,objects);
+   synth.process(l,r,n,model.index(RUN));
    for(unsigned i=0;i<n;i++){
-    if(dest){format.pack(dest,l[i],r[i]);dest+=format.channels*format.bytes;}
+    format.pack(dest,l[i],r[i]);dest+=format.channels*format.bytes;
     if(capture){int a=int(l[i]*8388607.f),b=int(r[i]*8388607.f);memcpy(wav+6*i,&a,3);memcpy(wav+6*i+3,&b,3);}
-   }
-   if(objects){
-    objects->bedL+=n;objects->bedR+=n;
-    for(auto& buf:objects->buffers)if(buf)buf+=n;
    }
    if(capture)rec.write(wav,n*6);count-=n;
   }
  }
  void started(bool fallback,unsigned frames){
   usingWave=fallback;actual=(frames*1000+format.rate/2)/format.rate;alive=true;SetEvent(ready);
- }
- bool nativeOutput(){
-  WindowsObjects endpoint;
-  if(!endpoint.open())return false;
-  format=OutputFormat{};synth.prepare(48000);
-  HANDLE events[]={cancel,endpoint.event};AudioPriority priority;
-  bool running=false;
-  for(;;){
-   DWORD result=WaitForMultipleObjects(2,events,FALSE,1000);
-   if(result==WAIT_OBJECT_0)return true;
-   if(result!=WAIT_OBJECT_0+1)break;
-   UINT32 available=0,frames=0;
-   if(FAILED(endpoint.stream->BeginUpdatingAudioObjects(&available,&frames)))break;
-   int count=0;
-   bool ok=frames&&endpoint.begin(model,frames,available,count);
-   if(ok)fill(nullptr,frames,&endpoint.mix);
-   if(FAILED(endpoint.stream->EndUpdatingAudioObjects())||!ok)break;
-   objectCount=count;
-   if(!running){started(false,frames);running=true;}
-  }
-  // After first playback do not change sample rate under an active recording.
-  objectCount=-1;
-  return running;
  }
  bool shared(){
   SharedEndpoint ep;if(!ep.open(format,latency))return false;
@@ -259,43 +227,33 @@ struct Desktop:Host {
  static unsigned __stdcall loop(void* arg){
   auto& self=*static_cast<Desktop*>(arg);
   HRESULT hr=CoInitializeEx(nullptr,COINIT_MULTITHREADED);
-  if(self.legacy||FAILED(hr))self.waveOut();
-  else if(!(self.preferSpatial&&self.nativeOutput())&&!self.shared())self.waveOut();
+  if(self.legacy||FAILED(hr)||!self.shared())self.waveOut();
   self.alive=false;self.model.running=false;SetEvent(self.ready);if(SUCCEEDED(hr))CoUninitialize();return 0;
  }
  void closeDevice(){
   if(!thread)return;SetEvent(cancel);WaitForSingleObject(thread,INFINITE);CloseHandle(thread);thread=nullptr;
  }
  bool init(){
-  closeDevice();objectCount=-1;if(!ready||!cancel)return false;ResetEvent(ready);ResetEvent(cancel);underruns=0;
+  closeDevice();if(!ready||!cancel)return false;ResetEvent(ready);ResetEvent(cancel);underruns=0;
   thread=(HANDLE)_beginthreadex(nullptr,0,loop,this,0,nullptr);
   return thread&&WaitForSingleObject(ready,INFINITE)==WAIT_OBJECT_0&&alive;
  }
  void audioMenu(HWND h)override{
   HMENU menu=CreatePopupMenu();
-  int objects=objectCount;
-  wstring line=alive?wstring(objects>=0?L"Windows Spatial Sound":usingWave?L"WaveOut":L"WASAPI")+L"   ·   "+num(format.rate)+L" Hz   ·   "+num(actual)+L" ms":L"Output unavailable";
+  wstring line=alive?wstring(usingWave?L"WaveOut":L"WASAPI")+L"   ·   "+num(format.rate)+L" Hz   ·   "+num(actual)+L" ms":L"Output unavailable";
   AppendMenuW(menu,MF_GRAYED,0,line.c_str());
   AppendMenuW(menu,MF_GRAYED,0,(L"Buffer underruns   "+num(underruns.load())).c_str());AppendMenuW(menu,MF_SEPARATOR,0,nullptr);
-  AppendMenuW(menu,MF_STRING|(preferSpatial?MF_CHECKED:0),6,L"Windows Spatial Sound  ·  Sonic / DTS");
-  if(objects>=0)AppendMenuW(menu,MF_GRAYED,0,(num(objects)+L" dynamic objects  ·  "+num(model.count())+L" nodes").c_str());
-  else if(preferSpatial)AppendMenuW(menu,MF_GRAYED,0,L"Unavailable  ·  stereo fallback");
-  AppendMenuW(menu,MF_SEPARATOR,0,nullptr);
   const unsigned options[]={50,120,240};const wchar_t* labels[]={L"Fast   50 ms",L"Stable   120 ms",L"Extra   240 ms"};
-  for(int i=0;i<3;i++)AppendMenuW(menu,MF_STRING|(!preferSpatial&&latency==options[i]?MF_CHECKED:0),i+1,labels[i]);
+  for(int i=0;i<3;i++)AppendMenuW(menu,MF_STRING|(latency==options[i]?MF_CHECKED:0),i+1,labels[i]);
   AppendMenuW(menu,MF_SEPARATOR,0,nullptr);
   AppendMenuW(menu,MF_STRING|(legacy?MF_CHECKED:0),4,L"WaveOut compatibility");
   AppendMenuW(menu,MF_STRING,5,L"Reopen default output");
-  RECT r{};GetClientRect(h,&r);UI::Viewport view;view.fit(r.right,r.bottom,IsZoomed(h)||(r.right>=1160&&r.bottom>=800)||!(GetWindowLongPtrW(h,GWL_STYLE)&WS_CAPTION));POINT pt=view.device(792,67);ClientToScreen(h,&pt);
+  RECT r{};GetClientRect(h,&r);UI::Viewport view;view.fit(r.right,r.bottom);POINT pt=view.device(792,67);ClientToScreen(h,&pt);
   int result=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_NONOTIFY,pt.x,pt.y,0,h,nullptr);
   DestroyMenu(menu);if(!result)return;
   if(recording()){MessageBoxW(h,L"Stop recording with REC first.",L"Micelio",MB_ICONINFORMATION);return;}
-  closeDevice();
-  if(result<=3){latency=options[result-1];preferSpatial=false;legacy=false;}
-  if(result==4){legacy=!legacy;preferSpatial=false;}
-  if(result==6){preferSpatial=!preferSpatial;legacy=false;}
+  closeDevice();if(result<=3)latency=options[result-1];if(result==4)legacy=!legacy;
   if(!init())MessageBoxW(h,L"Check the default Windows output and select Reopen default output.",L"Micelio",MB_ICONWARNING);
-  else if(preferSpatial&&objectCount<0)MessageBoxW(h,L"Stereo fallback is active. In Windows Settings > System > Sound, select your default output and enable Windows Sonic for Headphones or DTS Headphone:X under Spatial sound. Then choose Audio > Reopen default output.",L"Micelio",MB_ICONINFORMATION);
  }
  ~Desktop(){closeDevice();if(ready)CloseHandle(ready);if(cancel)CloseHandle(cancel);}
 };
