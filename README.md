@@ -168,3 +168,8 @@ For the VST3 instrument, close your DAW, copy the entire **Micelio.vst3** folder
 [Build instructions](BUILD.md) · [Release history](CHANGELOG.md) · [Report a problem](https://github.com/sickleo404/Micelio/issues/new/choose)
 
 Compatibility testing uses Wine and a test host. Native Windows, individual DAWs and physical MIDI, USB audio and serial devices need separate testing.
+
+## Contributors
+
+- [sickleo404](https://github.com/sickleo404) created Micelio, directs its sound and visual design, and maintains the project.
+- [OpenAI Codex](https://github.com/apps/chatgpt-codex-connector) assisted with audio programming, interface development, testing, documentation and releases.
